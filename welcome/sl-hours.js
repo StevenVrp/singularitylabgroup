@@ -17,13 +17,13 @@ window.initSLHours = async function(client, user) {
  const short=(v,n=110)=>v.length>n?v.slice(0,n)+'…':v;
  const heading=(t)=>el('h3',t,'text-xl font-bold text-slate-900');
  const notice=el('p','','text-sm text-slate-600');notice.setAttribute('role','status');
- let membership,tab='profile',dialog=null,dialogNotice=null,year=new Date().getFullYear()-(new Date().getMonth()<8?1:0), division='all', status='all', page=0, directoryPage=0, directorySearch='', editor=null;
+ let membership,tab='profile',dialog=null,dialogNotice=null,year=new Date().getFullYear()-(new Date().getMonth()<8?1:0), division='all', personalDivision=null, status='all', page=0, directoryPage=0, directorySearch='', editor=null;
  const program=d=>d==='high'?'CAS':'SL';
  const profile=document.getElementById('account-profile'),nav=document.getElementById('account-nav'),identity=document.getElementById('account-membership');
  const roleLabel=m=>!m||!m.active?'User':m.role==='supreme'?'Supreme Manager':m.role==='manager'?(m.division==='high'?'High School Manager':'Middle School Manager'):'Member';
  const loadMember=async()=>check(await client.from('sl_memberships').select('*').eq('user_id',user.id).maybeSingle());
  const showProof=async(p,target)=>{const {data,error}=await client.storage.from('sl-proofs').createSignedUrl(p,120);if(error)throw error;const a=el('a','Open image','text-sky-700 underline');a.href=data.signedUrl;a.target='_blank';a.rel='noopener noreferrer';const img=el('img',null,'max-h-48 rounded-lg object-contain');img.src=data.signedUrl;img.alt='Application evidence';a.append(img);target.append(a)};
- const listQuery=()=>{let q=client.from('sl_applications').select('*',{count:'exact'}).eq('academic_year',year).order('created_at',{ascending:false}).order('id',{ascending:false});if(tab==='mine')q=q.eq('user_id',user.id).eq('division',membership.division);if(tab==='review'&&division!=='all')q=q.eq('division',division);if(status!=='all')q=q.eq('status',status);return q};
+ const listQuery=()=>{let q=client.from('sl_applications').select('*',{count:'exact'}).eq('academic_year',year).order('created_at',{ascending:false}).order('id',{ascending:false});if(tab==='mine')q=q.eq('user_id',user.id).eq('division',personalDivision||membership.division);if(tab==='review'&&division!=='all')q=q.eq('division',division);if(status!=='all')q=q.eq('status',status);return q};
  const render=async()=>{
   closeDialog();root.replaceChildren();root.append(notice);
   membership=await loadMember();
@@ -38,8 +38,10 @@ window.initSLHours = async function(client, user) {
   if(tab==='mine'||tab==='review'){const current=new Date().getFullYear()-(new Date().getMonth()<8?1:0);const years=Array.from({length:Math.max(6,current-year+1)},(_,i)=>[String(current-i),String(current-i)+'–'+String(current-i+1)]);if(!years.some(y=>y[0]===String(year)))years.push([String(year),String(year)+'–'+String(year+1)]);
   const [yw,yi]=select('Academic year',years,String(year));yi.onchange=()=>{year=Number(yi.value);page=0;render().catch(fail)};const filters=el('div',null,'sl-filters');filters.append(yw);root.append(filters);
   if(tab==='mine'&&submit){
-   let total=0, count=0, offset=0;do{const result=await client.from('sl_applications').select('approved_hours').eq('user_id',user.id).eq('division',membership.division).eq('academic_year',year).eq('status','approved').range(offset,offset+499);const rows=check(result);total+=rows.reduce((s,r)=>s+Number(r.approved_hours),0);count=rows.length;offset+=count}while(count===500);
-   const summary=el('div',null,'sl-summary');const metric=el('div');add(metric,el('p','Approved '+label+' hours','sl-eyebrow'),el('p',total.toFixed(2)+' h','sl-total'));add(summary,metric,action('+ New '+label+' application',()=>{editor={};return render()}));root.append(summary);
+   const ownDivision=personalDivision||membership.division, ownLabel=program(ownDivision);
+   if(supreme){const [pd,pdi]=select('Programme',[['middle','Middle School · SL'],['high','High School · CAS']],ownDivision);pdi.onchange=()=>{personalDivision=pdi.value;page=0;editor=null;render().catch(fail)};filters.append(pd)}else{const history=quiet('View '+program(ownDivision==='high'?'middle':'high')+' history',()=>{personalDivision=ownDivision==='high'?'middle':'high';page=0;editor=null;return render()});filters.append(history)}
+   let total=0, count=0, offset=0;do{const result=await client.from('sl_applications').select('approved_hours').eq('user_id',user.id).eq('division',ownDivision).eq('academic_year',year).eq('status','approved').range(offset,offset+499);const rows=check(result);total+=rows.reduce((s,r)=>s+Number(r.approved_hours),0);count=rows.length;offset+=count}while(count===500);
+   const summary=el('div',null,'sl-summary');const metric=el('div');add(metric,el('p','Approved '+ownLabel+' hours','sl-eyebrow'),el('p',total.toFixed(2)+' h','sl-total'));summary.append(metric);if(ownDivision===membership.division)summary.append(action('+ New '+label+' application',()=>{editor={};return render()}));root.append(summary);
    if(editor){const a=editor,c=card(),[nw,ni]=field('Activity name','text',a.activity_name),[dw,di]=field('Description','textarea',a.description),[tw,ti]=field('Activity date','date',a.activity_date||new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)),[hw,hi]=field('Requested hours','number',a.requested_hours),[fw,fi]=field('Proof images (1–5, max 5 MB each)','file');hi.step='0.01';hi.min='0.01';fi.multiple=true;fi.accept='image/jpeg,image/png,image/webp,image/gif';
     let keep=[...(a.proof_paths||[])];const retained=el('div',null,'space-y-1');for(const [i,path] of keep.entries()){const label=el('label',' Keep existing image '+(i+1),'block text-sm');const cb=el('input');cb.type='checkbox';cb.checked=true;cb.onchange=()=>{keep=cb.checked?[...keep,path]:keep.filter(x=>x!==path)};label.prepend(cb);retained.append(label)}
     add(c,nw,dw,tw,hw,retained,fw,action('Submit application',async()=>{
@@ -48,12 +50,12 @@ window.initSLHours = async function(client, user) {
       if(files.length+keep.length<1||files.length+keep.length>5||files.some(f=>!types[f.type]||f.size>5242880||!f.size))throw Error('Provide 1–5 supported images, each at most 5 MB.');
       const id=a.status==='pending'?a.id:crypto.randomUUID(),paths=[...keep];
       for(const f of files){const path=user.id+'/'+id+'/'+crypto.randomUUID()+'.'+types[f.type];check(await client.storage.from('sl-proofs').upload(path,f,{contentType:f.type,upsert:false}));paths.push(path)}
-      await rpc('save_application',{p_id:id,p_name:ni.value,p_description:di.value,p_date:ti.value,p_hours:Number(hi.value),p_paths:paths,p_version:a.status==='pending'?a.version:null,p_previous:a.status==='rejected'?a.id:null});editor=null;notice.textContent='Application submitted.';page=0;await render()
+      await rpc('save_application',{p_id:id,p_name:ni.value,p_description:di.value,p_date:ti.value,p_hours:Number(hi.value),p_paths:paths,p_version:a.status==='pending'?a.version:null,p_previous:a.status==='rejected'?a.id:null});editor=null;notice.textContent='Application submitted.';year=Number(ti.value.slice(0,4))-(Number(ti.value.slice(5,7))<9?1:0);page=0;await render()
     }),quiet('Cancel',()=>{editor=null;closeDialog()}));openDialog(a.status==='pending'?'Edit application':a.status==='rejected'?'Resubmit application':'New '+label+' application',c)}
   }
   if(tab==='review'&&supreme){const [d,di]=select('Division',[['all','Both divisions'],['middle','Middle School · SL'],['high','High School · CAS']],division);di.onchange=()=>{division=di.value;page=0;render().catch(fail)};filters.append(d)}
   const [sw,si]=select('Status',[['all','All statuses'],['pending','Pending'],['approved','Approved'],['rejected','Not approved']],status);si.onchange=()=>{status=si.value;page=0;render().catch(fail)};filters.append(sw);
-  root.append(heading(tab==='review'?(supreme?'SL / CAS applications':label+' applications'):label+' application history'));
+  root.append(heading(tab==='review'?(supreme?'SL / CAS applications':label+' applications'):program(personalDivision||membership.division)+' application history'));
   const result=await listQuery().range(page*24,page*24+23),apps=check(result),grid=el('div',null,'sl-grid');root.append(grid);
   if(!apps.length)grid.append(el('p','No applications match the selected filters.'));
   for(const a of apps){
@@ -75,7 +77,7 @@ window.initSLHours = async function(client, user) {
   const c=el('div',null,'sl-detail');add(c,pill(a.status),el('p',a.applicant_name+' · Class '+a.class_name+' · '+program(a.division)+' · '+a.activity_date,'sl-muted'),el('p','Requested: '+a.requested_hours+' h'+(a.approved_hours!=null?' · Approved: '+a.approved_hours+' h':''),'font-semibold'),el('p',a.description,'whitespace-pre-wrap break-words'),el('p',a.reason?'Reason: '+a.reason:'','whitespace-pre-wrap break-words'));
   const proof=el('div',null,'sl-grid');add(c,quiet('View proof images ('+a.proof_paths.length+')',async()=>{proof.replaceChildren();for(const p of a.proof_paths)await showProof(p,proof)}),proof);
   const supreme=membership.role==='supreme',submit=supreme||membership.role==='member',review=supreme||membership.role==='manager';
-  if(tab==='mine'&&submit&&a.user_id===user.id&&['pending','rejected'].includes(a.status))c.append(action(a.status==='pending'?'Edit application':'Resubmit application',()=>{closeDialog();editor=a;return render()}));
+  if(tab==='mine'&&submit&&a.user_id===user.id&&(a.status==='pending'||(a.status==='rejected'&&a.division===membership.division)))c.append(action(a.status==='pending'?'Edit application':'Resubmit application',()=>{closeDialog();editor=a;return render()}));
   if(tab==='review'&&review&&(supreme||a.user_id!==user.id)&&(a.status==='pending'||supreme)){
    const [dw,d]=select('Decision',[['','Choose a decision'],['approved','Approve'],['rejected','Not approved'],...(supreme&&a.status!=='pending'?[['pending','Reopen as pending']]:[])],'');
    const [hw,h]=field('Approved hours','number',a.approved_hours??a.requested_hours),[rw,r]=field('Reason (optional)','textarea',a.reason);h.step='0.01';h.min='0.01';hw.hidden=true;rw.hidden=true;d.onchange=()=>{hw.hidden=d.value!=='approved';rw.hidden=d.value!=='rejected'};
