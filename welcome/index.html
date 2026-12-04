@@ -240,31 +240,35 @@
         <div class="absolute -top-40 -left-24 w-[36rem] h-[36rem] rounded-full bg-blue-400/[0.16] blur-[130px] pointer-events-none"></div>
         <div class="absolute -bottom-48 -right-24 w-[34rem] h-[34rem] rounded-full bg-sky-300/[0.18] blur-[140px] pointer-events-none"></div>
 
-        <div class="relative container mx-auto px-6 max-w-2xl">
+        <div class="relative container mx-auto px-4 md:px-6 max-w-6xl">
 
             <!-- Page heading -->
             <div class="reveal d1 text-center mb-8">
                 <p class="text-xs uppercase tracking-[0.28em] text-singularity-blue/70 mb-2">Account</p>
-                <h1 class="text-3xl md:text-4xl font-bold">Your Profile</h1>
+                <h1 class="text-3xl md:text-4xl font-bold">Account Center</h1>
             </div>
 
-            <div class="reveal d2 glass-card rounded-3xl p-8 md:p-10">
+            <div id="account-center" class="reveal d2 glass-card rounded-3xl p-5 md:p-8">
 
                 <!-- 头像区域 -->
-                <div class="text-center mb-10">
-                    <div class="avatar-upload mx-auto mb-6">
+                <div class="account-header">
+                    <div class="avatar-upload account-avatar">
                         <img id="avatar-preview" src="/Images/default-avatar.png"
-                             class="avatar-ring w-32 h-32 rounded-full border-4 border-white object-cover">
-                        <label class="avatar-edit" for="avatar-upload">
+                             class="avatar-ring w-24 h-24 md:w-28 md:h-28 rounded-full border-4 border-white object-cover" alt="Profile avatar">
+                        <label class="avatar-edit" for="avatar-upload" title="Change avatar">
                             <i class="fa fa-camera text-gray-700"></i>
                         </label>
                         <input type="file" id="avatar-upload" accept="image/*" class="hidden">
                     </div>
-                    <h2 id="user-name" class="text-2xl md:text-3xl font-bold mb-2">Loading...</h2>
-                    <p id="user-email" class="text-gray-500 text-sm"></p>
+                    <div class="account-identity"><h2 id="user-name" class="text-2xl md:text-3xl font-bold">Loading...</h2>
+                    <p id="user-email" class="text-gray-500 text-sm break-all"></p><p id="account-membership" class="account-membership" aria-live="polite"></p></div>
+                    <button type="button" id="logout-btn" class="account-logout"><i class="fa fa-sign-out-alt" aria-hidden="true"></i> Logout</button>
                 </div>
 
-                <div class="divider-h mb-8"></div>
+                <nav id="account-nav" class="sl-tabs" aria-label="Account sections"><button type="button" class="sl-tab is-active" aria-current="page">Profile</button></nav>
+                <div id="message" class="hidden mt-4 p-4 rounded-xl" role="status"></div>
+                <section id="account-profile" class="account-profile">
+                <h3 class="account-section-title">Personal information</h3>
 
                 <!-- 表单 -->
                 <form id="profile-form" class="space-y-6">
@@ -302,24 +306,14 @@
                         <span id="save-text">Save Changes</span>
                         <div id="save-loading" class="loading-spinner ml-2 hidden"></div>
                     </button>
-                    <button
-                        type="button"
-                        id="logout-btn"
-                        class="w-full mt-4 px-4 py-3 bg-red-50 text-red-600 rounded-xl hover:bg-red-100 transition"
-                    >
-                        Logout
-                    </button>
                 </form>
 
-                <!-- 消息提示 -->
-                <div id="message" class="hidden mt-6 p-4 rounded-xl"></div>
+                </section>
+                <section id="sl-hours" class="account-workspace space-y-5" aria-label="SL and CAS workspace" hidden></section>
             </div>
         </div>
     </section>
 
-    <section class="container mx-auto px-6 max-w-6xl pb-16">
-        <div id="sl-hours" class="glass-card rounded-3xl p-5 md:p-8 space-y-5" aria-label="SL hours dashboard"></div>
-    </section>
 
     <!-- 页脚（结构完全保留） -->
     <footer class="bg-black text-white py-12">
@@ -696,6 +690,7 @@
                     throw error;
                 }
 
+                document.getElementById('user-name').textContent = (userData.first_name + ' ' + userData.last_name).trim() || 'Welcome User';
                 showMessage(
                     'Profile saved successfully!',
                     'success'
