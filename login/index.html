@@ -290,6 +290,19 @@
                     </div>
                 </div>
 
+                <div class="border border-sky-200 bg-sky-50 rounded-xl p-4 space-y-3">
+                    <label class="flex items-center gap-2 text-sm font-semibold">
+                        <input type="checkbox" id="sl-member-signup"> I am a member of Singularity Lab
+                    </label>
+                    <div id="sl-signup-fields" class="hidden space-y-2">
+                        <label for="sl-signup-class" class="block text-sm">Class (grade-number)</label>
+                        <input id="sl-signup-class" type="text" pattern="(6|7|8|9|10|11|12)-[1-9][0-9]?" placeholder="9-1" class="w-full px-4 py-3 border rounded-xl">
+                        <label for="sl-signup-passcode" class="block text-sm">Middle/High School registration passcode</label>
+                        <input id="sl-signup-passcode" type="password" maxlength="72" autocomplete="off" class="w-full px-4 py-3 border rounded-xl">
+                        <p class="text-xs text-gray-600">Membership requires a verified email. If email confirmation is required, re-enter your passcode on Your Profile after signing in. The passcode is never saved in user metadata or browser storage.</p>
+                    </div>
+                </div>
+
                 <!-- Signup Email -->
                 <div class="relative">
 
@@ -814,6 +827,14 @@
         // SIGNUP
         // =========================================
 
+        document.getElementById('sl-member-signup').addEventListener('change', (e) => {
+            const checked = e.target.checked;
+            document.getElementById('sl-signup-fields').classList.toggle('hidden', !checked);
+            document.getElementById('sl-signup-class').required = checked;
+            document.getElementById('sl-signup-passcode').required = checked;
+            if (!checked) document.getElementById('sl-signup-passcode').value = '';
+        });
+
         signupForm.addEventListener(
             'submit',
             async (e) => {
@@ -910,6 +931,14 @@
                         finalGender = customGender;
                     }
 
+                    const slJoin = document.getElementById('sl-member-signup').checked;
+                    const slClass = document.getElementById('sl-signup-class').value.trim();
+                    const slPasscode = document.getElementById('sl-signup-passcode').value;
+                    if (slJoin && (!/^(6|7|8|9|10|11|12)-[1-9][0-9]?$/.test(slClass) || !slPasscode)) {
+                        showMessage('Enter a valid class and your division passcode.');
+                        return;
+                    }
+
                     const { data, error } =
                         await supabaseClient.auth.signUp({
 
@@ -953,8 +982,16 @@
                         return;
                     }
 
+                    if (slJoin) {
+                        sessionStorage.setItem('sl_join_class', slClass);
+                        document.getElementById('sl-signup-passcode').value = '';
+                        if (data.session) {
+                            const joined = await supabaseClient.rpc('sl_join_member', {p_class:slClass,p_passcode:slPasscode});
+                            if (!joined.error && joined.data === 'ok') sessionStorage.removeItem('sl_join_class');
+                        }
+                    }
                     showMessage(
-                        'Registration successful! Please verify your email.',
+                        slJoin ? 'Account created. Verify your email, sign in, and complete membership activation in Your Profile if needed.' : 'Registration successful! Please verify your email.',
                         false
                     );
 
