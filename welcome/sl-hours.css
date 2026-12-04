@@ -1,0 +1,42 @@
+/* SL Hours — compact account workspace, aligned with the site's blue/white profile design. */
+#sl-hours{--sl-ink:#172334;--sl-blue:#0066cc;--sl-line:#e1e7ef;--sl-muted:#64748b;color:var(--sl-ink);background:#fff;border:1px solid var(--sl-line);box-shadow:0 8px 32px #16314b0a}
+#sl-hours [hidden]{display:none!important}
+#sl-hours .sl-eyebrow{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--sl-blue)}
+#sl-hours .sl-title{font-size:clamp(1.85rem,4vw,2.5rem);font-weight:750;letter-spacing:-.045em;line-height:1.15;margin-top:.35rem}
+#sl-hours .sl-subtitle,#sl-hours .sl-muted{font-size:.86rem;color:var(--sl-muted);line-height:1.5}
+#sl-hours .sl-tabs{display:flex;gap:.3rem;overflow-x:auto;border-bottom:1px solid var(--sl-line);margin-top:1rem}
+#sl-hours .sl-tab{border:0;border-bottom:3px solid transparent;padding:.85rem 1rem;background:transparent;color:#64748b;font-weight:650;white-space:nowrap}
+#sl-hours .sl-tab.is-active{border-color:var(--sl-blue);color:var(--sl-blue)}
+#sl-hours .sl-tab:hover{color:var(--sl-blue)}
+#sl-hours .sl-primary,#sl-hours .sl-secondary{display:inline-flex;justify-content:center;align-items:center;min-height:42px;padding:.6rem 1rem;border-radius:9px;font-size:.9rem;font-weight:650;line-height:1.3;cursor:pointer;transition:background .15s}
+#sl-hours .sl-primary{background:var(--sl-blue);color:white;border:1px solid var(--sl-blue)}
+#sl-hours .sl-primary:hover{background:#0054ad}
+#sl-hours .sl-secondary{background:white;color:var(--sl-blue);border:1px solid #d1deee}
+#sl-hours .sl-secondary:hover{background:#f2f7fc}
+#sl-hours button:disabled{opacity:.5;cursor:wait}
+#sl-hours button:focus-visible,#sl-hours input:focus-visible,#sl-hours select:focus-visible,#sl-hours textarea:focus-visible{outline:2px solid var(--sl-blue);outline-offset:2px}
+#sl-hours .sl-filters{display:flex;align-items:end;flex-wrap:wrap;gap:.8rem}
+#sl-hours .sl-filters>label{flex:1 1 140px;max-width:230px}
+#sl-hours .sl-summary{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1.2rem 1.4rem;background:#f3f8ff;border:1px solid #d9e8fa;border-radius:13px}
+#sl-hours .sl-total{font-size:2.4rem;line-height:1.1;font-weight:750;letter-spacing:-.05em;color:#0057ad;margin-top:.4rem}
+#sl-hours .sl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
+#sl-hours .sl-panel{min-width:0;border:1px solid var(--sl-line);background:#fff;border-radius:13px;padding:1.15rem;display:flex;flex-direction:column;gap:.75rem}
+#sl-hours .sl-panel h3{font-size:1.05rem;line-height:1.35;overflow-wrap:anywhere}
+#sl-hours .sl-card-top,#sl-hours .sl-card-bottom{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}
+#sl-hours .sl-card-bottom{margin-top:auto;padding-top:.7rem;border-top:1px solid #edf0f4}
+#sl-hours .sl-preview{font-size:.9rem;color:#475569;line-height:1.5;overflow-wrap:anywhere}
+#sl-hours .sl-status{display:inline-flex;align-items:center;border-radius:6px;font-size:.75rem;font-weight:700;padding:.28rem .55rem;white-space:nowrap}
+#sl-hours .sl-status-pending{background:#fff4d9;color:#895600}
+#sl-hours .sl-status-approved{background:#e8f6ed;color:#17653b}
+#sl-hours .sl-status-rejected{background:#fce9e9;color:#a02424}
+#sl-hours .sl-dialog{position:fixed;inset:0;margin:auto;max-height:calc(100dvh - 2rem);width:min(600px,calc(100% - 2rem));max-width:none;overflow:auto;background:#fff;border:1px solid var(--sl-line);border-radius:17px;padding:1.4rem;color:var(--sl-ink);box-shadow:0 24px 100px #0f172a35}
+#sl-hours .sl-dialog::backdrop{background:#0f172a80;backdrop-filter:blur(3px)}
+#sl-hours .sl-dialog-head{display:flex;align-items:start;justify-content:space-between;gap:1rem;margin-bottom:.8rem}
+#sl-hours .sl-dialog-head h3{font-size:1.25rem;overflow-wrap:anywhere}
+#sl-hours .sl-detail,#sl-hours .sl-review-form{display:flex;flex-direction:column;gap:1rem}
+#sl-hours .sl-review-form{border-top:1px solid var(--sl-line);padding-top:1rem}
+#sl-hours .sl-directory{border-top:1px solid var(--sl-line)}
+#sl-hours .sl-directory-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.65fr) auto;gap:.7rem;align-items:center;padding:.85rem .15rem;border-bottom:1px solid var(--sl-line)}
+#sl-hours textarea{min-height:95px;resize:vertical}
+#sl-hours .form-input{width:100%;font-size:.9rem}
+@media(max-width:560px){#sl-hours .sl-summary{align-items:flex-start;flex-direction:column}#sl-hours .sl-summary button{width:100%}#sl-hours .sl-tab{padding:.75rem .65rem;font-size:.85rem}#sl-hours .sl-directory-row{grid-template-columns:minmax(0,1fr) auto}#sl-hours .sl-directory-row>div{grid-column:1/-1}#sl-hours .sl-filters>label{max-width:none}#sl-hours .sl-dialog{padding:1rem}}
