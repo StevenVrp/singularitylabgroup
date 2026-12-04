@@ -13,11 +13,11 @@ window.initSLHours = async function(client, user) {
  const action=(text,fn)=>{const b=button(text,fn);b.className='sl-primary';return b};
  const pill=(status)=>el('span',status==='rejected'?'Not approved':status[0].toUpperCase()+status.slice(1),'sl-status sl-status-'+status);
  const closeDialog=()=>{if(dialog){const old=dialog;dialog=null;dialogNotice=null;old.remove()}};
- const openDialog=(title,body)=>{closeDialog();dialog=el('dialog',null,'sl-dialog');const top=el('div',null,'sl-dialog-head');const x=quiet('Close',closeDialog);x.setAttribute('aria-label','Close dialog');add(top,heading(title),x);dialogNotice=el('p','','text-sm text-red-700');dialogNotice.setAttribute('role','alert');add(dialog,top,dialogNotice,body);const currentDialog=dialog;dialog.addEventListener('close',()=>{if(dialog===currentDialog){currentDialog.remove();dialog=null;dialogNotice=null;editor=null}},{once:true});root.append(dialog);dialog.showModal()};
+ const openDialog=(title,body)=>{closeDialog();dialog=el('dialog',null,'sl-dialog');const top=el('div',null,'sl-dialog-head');const x=quiet('Close',()=>{editor=null;closeDialog()});x.setAttribute('aria-label','Close dialog');add(top,heading(title),x);dialogNotice=el('p','','text-sm text-red-700');dialogNotice.setAttribute('role','alert');add(dialog,top,dialogNotice,body);dialog.setAttribute('aria-label',title);const currentDialog=dialog;dialog.addEventListener('close',()=>{if(dialog===currentDialog){currentDialog.remove();dialog=null;dialogNotice=null;editor=null}},{once:true});root.append(dialog);dialog.showModal()};
  const short=(v,n=110)=>v.length>n?v.slice(0,n)+'…':v;
  const heading=(t)=>el('h3',t,'text-xl font-bold text-slate-900');
  const notice=el('p','','text-sm text-slate-600');notice.setAttribute('role','status');
- let membership,tab=null,dialog=null,dialogNotice=null,year=new Date().getFullYear()-(new Date().getMonth()<8?1:0), division='all', status='all', page=0, search='', directoryPage=0, directorySearch='', mine=false, editor=null;
+ let membership,tab=null,dialog=null,dialogNotice=null,year=new Date().getFullYear()-(new Date().getMonth()<8?1:0), division='all', status='all', page=0, directoryPage=0, directorySearch='', editor=null;
  const loadMember=async()=>check(await client.from('sl_memberships').select('*').eq('user_id',user.id).maybeSingle());
  const showProof=async(p,target)=>{const {data,error}=await client.storage.from('sl-proofs').createSignedUrl(p,120);if(error)throw error;const a=el('a','Open image','text-sky-700 underline');a.href=data.signedUrl;a.target='_blank';a.rel='noopener noreferrer';const img=el('img',null,'max-h-48 rounded-lg object-contain');img.src=data.signedUrl;img.alt='Application evidence';a.append(img);target.append(a)};
  const listQuery=()=>{let q=client.from('sl_applications').select('*',{count:'exact'}).eq('academic_year',year).order('created_at',{ascending:false}).order('id',{ascending:false});if(tab==='mine')q=q.eq('user_id',user.id);if(tab==='review'&&division!=='all')q=q.eq('division',division);if(status!=='all')q=q.eq('status',status);return q};
@@ -82,7 +82,7 @@ window.initSLHours = async function(client, user) {
   openDialog(a.activity_name,c);
  };
  const editMember=(u)=>{const c=el('div',null,'sl-detail');const [cw,ci]=field('Class','text',u.class_name),[rw,ri]=select('Role',[['member','Member'],['manager','Manager']],u.role||'member'),[aw,ai]=select('Membership',[['true','Active'],['false','Inactive']],u.active?'true':'false');add(c,el('p',u.email,'sl-muted break-all'),cw,rw,aw,action('Save membership',async()=>{await rpc('set_member',{p_user:u.user_id,p_role:ri.value,p_class:ci.value.trim(),p_active:ai.value==='true'});notice.textContent='Membership updated.';await render()}));openDialog(u.display_name||u.email,c)};
- const decide=async(a,s,h,r)=>{if(!confirm('Confirm '+s+' decision?'))return;await rpc('review_application',{p_id:a.id,p_status:s,p_hours:h,p_reason:r,p_version:a.version});notice.textContent='Decision saved.';await render()};
+ const decide=async(a,s,h,r)=>{await rpc('review_application',{p_id:a.id,p_status:s,p_hours:h,p_reason:r,p_version:a.version});notice.textContent='Decision saved.';await render()};
  const fail=e=>{notice.textContent='SL Hours unavailable: '+(e.message||String(e));notice.className='text-red-700 text-sm';if(!root.contains(notice))root.append(notice)};
  try{await render()}catch(e){fail(e)}
 };
