@@ -316,6 +316,10 @@
         </div>
     </section>
 
+    <section class="container mx-auto px-6 max-w-6xl pb-16">
+        <div id="sl-hours" class="glass-card rounded-3xl p-5 md:p-8 space-y-5" aria-label="SL hours dashboard"></div>
+    </section>
+
     <!-- 页脚（结构完全保留） -->
     <footer class="bg-black text-white py-12">
         <div class="container mx-auto px-6">
@@ -381,6 +385,7 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="/welcome/sl-hours.js"></script>
     <script>
         // Supabase 配置（未改动）
         const SUPABASE_URL = 'https://wtfmsmibjktgajegflwp.supabase.co';
@@ -449,6 +454,7 @@
             }
 
             loadUser(session.user);
+            window.initSLHours(supabaseClient, session.user);
         });
 
         function loadUser(user) {
