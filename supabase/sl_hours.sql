@@ -132,7 +132,7 @@ begin
  end if;
  prefix:=auth.uid()::text||'/'||p_id::text||'/';
  foreach path in array p_paths loop
-  if left(path,length(prefix))<>prefix and not (p_previous is not null and path=any(prior.proof_paths)) and not (a.id is not null and path=any(a.proof_paths)) then raise exception 'Evidence belongs to another application'; end if;
+  if path is null or (left(path,length(prefix))<>prefix and not coalesce(p_previous is not null and path=any(prior.proof_paths),false) and not coalesce(a.id is not null and path=any(a.proof_paths),false)) then raise exception 'Evidence belongs to another application'; end if;
   if not exists(select 1 from storage.objects o where o.bucket_id='sl-proofs' and o.name=path) then raise exception 'Evidence upload not found'; end if;
  end loop;
  if a.id is not null then
