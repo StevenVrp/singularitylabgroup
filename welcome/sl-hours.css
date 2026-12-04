@@ -1,42 +1,58 @@
 /* SL Hours — compact account workspace, aligned with the site's blue/white profile design. */
-#sl-hours{--sl-ink:#172334;--sl-blue:#0066cc;--sl-line:#e1e7ef;--sl-muted:#64748b;color:var(--sl-ink);background:#fff;border:1px solid var(--sl-line);box-shadow:0 8px 32px #16314b0a}
-#sl-hours [hidden]{display:none!important}
-#sl-hours .sl-eyebrow{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--sl-blue)}
-#sl-hours .sl-title{font-size:clamp(1.85rem,4vw,2.5rem);font-weight:750;letter-spacing:-.045em;line-height:1.15;margin-top:.35rem}
-#sl-hours .sl-subtitle,#sl-hours .sl-muted{font-size:.86rem;color:var(--sl-muted);line-height:1.5}
-#sl-hours .sl-tabs{display:flex;gap:.3rem;overflow-x:auto;border-bottom:1px solid var(--sl-line);margin-top:1rem}
-#sl-hours .sl-tab{border:0;border-bottom:3px solid transparent;padding:.85rem 1rem;background:transparent;color:#64748b;font-weight:650;white-space:nowrap}
-#sl-hours .sl-tab.is-active{border-color:var(--sl-blue);color:var(--sl-blue)}
-#sl-hours .sl-tab:hover{color:var(--sl-blue)}
-#sl-hours .sl-primary,#sl-hours .sl-secondary{display:inline-flex;justify-content:center;align-items:center;min-height:42px;padding:.6rem 1rem;border-radius:9px;font-size:.9rem;font-weight:650;line-height:1.3;cursor:pointer;transition:background .15s}
-#sl-hours .sl-primary{background:var(--sl-blue);color:white;border:1px solid var(--sl-blue)}
-#sl-hours .sl-primary:hover{background:#0054ad}
-#sl-hours .sl-secondary{background:white;color:var(--sl-blue);border:1px solid #d1deee}
-#sl-hours .sl-secondary:hover{background:#f2f7fc}
-#sl-hours button:disabled{opacity:.5;cursor:wait}
-#sl-hours button:focus-visible,#sl-hours input:focus-visible,#sl-hours select:focus-visible,#sl-hours textarea:focus-visible{outline:2px solid var(--sl-blue);outline-offset:2px}
-#sl-hours .sl-filters{display:flex;align-items:end;flex-wrap:wrap;gap:.8rem}
-#sl-hours .sl-filters>label{flex:1 1 140px;max-width:230px}
-#sl-hours .sl-summary{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1.2rem 1.4rem;background:#f3f8ff;border:1px solid #d9e8fa;border-radius:13px}
-#sl-hours .sl-total{font-size:2.4rem;line-height:1.1;font-weight:750;letter-spacing:-.05em;color:#0057ad;margin-top:.4rem}
-#sl-hours .sl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
-#sl-hours .sl-panel{min-width:0;border:1px solid var(--sl-line);background:#fff;border-radius:13px;padding:1.15rem;display:flex;flex-direction:column;gap:.75rem}
-#sl-hours .sl-panel h3{font-size:1.05rem;line-height:1.35;overflow-wrap:anywhere}
-#sl-hours .sl-card-top,#sl-hours .sl-card-bottom{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}
-#sl-hours .sl-card-bottom{margin-top:auto;padding-top:.7rem;border-top:1px solid #edf0f4}
-#sl-hours .sl-preview{font-size:.9rem;color:#475569;line-height:1.5;overflow-wrap:anywhere}
-#sl-hours .sl-status{display:inline-flex;align-items:center;border-radius:6px;font-size:.75rem;font-weight:700;padding:.28rem .55rem;white-space:nowrap}
-#sl-hours .sl-status-pending{background:#fff4d9;color:#895600}
-#sl-hours .sl-status-approved{background:#e8f6ed;color:#17653b}
-#sl-hours .sl-status-rejected{background:#fce9e9;color:#a02424}
-#sl-hours .sl-dialog{position:fixed;inset:0;margin:auto;max-height:calc(100dvh - 2rem);width:min(600px,calc(100% - 2rem));max-width:none;overflow:auto;background:#fff;border:1px solid var(--sl-line);border-radius:17px;padding:1.4rem;color:var(--sl-ink);box-shadow:0 24px 100px #0f172a35}
-#sl-hours .sl-dialog::backdrop{background:#0f172a80;backdrop-filter:blur(3px)}
-#sl-hours .sl-dialog-head{display:flex;align-items:start;justify-content:space-between;gap:1rem;margin-bottom:.8rem}
-#sl-hours .sl-dialog-head h3{font-size:1.25rem;overflow-wrap:anywhere}
-#sl-hours .sl-detail,#sl-hours .sl-review-form{display:flex;flex-direction:column;gap:1rem}
-#sl-hours .sl-review-form{border-top:1px solid var(--sl-line);padding-top:1rem}
-#sl-hours .sl-directory{border-top:1px solid var(--sl-line)}
-#sl-hours .sl-directory-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.65fr) auto;gap:.7rem;align-items:center;padding:.85rem .15rem;border-bottom:1px solid var(--sl-line)}
-#sl-hours textarea{min-height:95px;resize:vertical}
-#sl-hours .form-input{width:100%;font-size:.9rem}
-@media(max-width:560px){#sl-hours .sl-summary{align-items:flex-start;flex-direction:column}#sl-hours .sl-summary button{width:100%}#sl-hours .sl-tab{padding:.75rem .65rem;font-size:.85rem}#sl-hours .sl-directory-row{grid-template-columns:minmax(0,1fr) auto}#sl-hours .sl-directory-row>div{grid-column:1/-1}#sl-hours .sl-filters>label{max-width:none}#sl-hours .sl-dialog{padding:1rem}}
+#account-center{--sl-ink:#172334;--sl-blue:#0066cc;--sl-line:#e1e7ef;--sl-muted:#64748b;color:var(--sl-ink);background:#fff;border:1px solid var(--sl-line);box-shadow:0 8px 32px #16314b0a}
+#account-center [hidden]{display:none!important}
+#account-center .sl-eyebrow{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--sl-blue)}
+#account-center .sl-title{font-size:clamp(1.85rem,4vw,2.5rem);font-weight:750;letter-spacing:-.045em;line-height:1.15;margin-top:.35rem}
+#account-center .sl-subtitle,#account-center .sl-muted{font-size:.86rem;color:var(--sl-muted);line-height:1.5}
+#account-center .sl-tabs{display:flex;gap:.3rem;overflow-x:auto;border-bottom:1px solid var(--sl-line);margin-top:1rem}
+#account-center .sl-tab{border:0;border-bottom:3px solid transparent;padding:.85rem 1rem;background:transparent;color:#64748b;font-weight:650;white-space:nowrap}
+#account-center .sl-tab.is-active{border-color:var(--sl-blue);color:var(--sl-blue)}
+#account-center .sl-tab:hover{color:var(--sl-blue)}
+#account-center .sl-primary,#account-center .sl-secondary{display:inline-flex;justify-content:center;align-items:center;min-height:42px;padding:.6rem 1rem;border-radius:9px;font-size:.9rem;font-weight:650;line-height:1.3;cursor:pointer;transition:background .15s}
+#account-center .sl-primary{background:var(--sl-blue);color:white;border:1px solid var(--sl-blue)}
+#account-center .sl-primary:hover{background:#0054ad}
+#account-center .sl-secondary{background:white;color:var(--sl-blue);border:1px solid #d1deee}
+#account-center .sl-secondary:hover{background:#f2f7fc}
+#account-center button:disabled{opacity:.5;cursor:wait}
+#account-center button:focus-visible,#account-center input:focus-visible,#account-center select:focus-visible,#account-center textarea:focus-visible{outline:2px solid var(--sl-blue);outline-offset:2px}
+#account-center .sl-filters{display:flex;align-items:end;flex-wrap:wrap;gap:.8rem}
+#account-center .sl-filters>label{flex:1 1 140px;max-width:230px}
+#account-center .sl-summary{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1.2rem 1.4rem;background:#f3f8ff;border:1px solid #d9e8fa;border-radius:13px}
+#account-center .sl-total{font-size:2.4rem;line-height:1.1;font-weight:750;letter-spacing:-.05em;color:#0057ad;margin-top:.4rem}
+#account-center .sl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
+#account-center .sl-panel{min-width:0;border:1px solid var(--sl-line);background:#fff;border-radius:13px;padding:1.15rem;display:flex;flex-direction:column;gap:.75rem}
+#account-center .sl-panel h3{font-size:1.05rem;line-height:1.35;overflow-wrap:anywhere}
+#account-center .sl-card-top,#account-center .sl-card-bottom{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}
+#account-center .sl-card-bottom{margin-top:auto;padding-top:.7rem;border-top:1px solid #edf0f4}
+#account-center .sl-preview{font-size:.9rem;color:#475569;line-height:1.5;overflow-wrap:anywhere}
+#account-center .sl-status{display:inline-flex;align-items:center;border-radius:6px;font-size:.75rem;font-weight:700;padding:.28rem .55rem;white-space:nowrap}
+#account-center .sl-status-pending{background:#fff4d9;color:#895600}
+#account-center .sl-status-approved{background:#e8f6ed;color:#17653b}
+#account-center .sl-status-rejected{background:#fce9e9;color:#a02424}
+#account-center .sl-dialog{position:fixed;inset:0;margin:auto;max-height:calc(100dvh - 2rem);width:min(600px,calc(100% - 2rem));max-width:none;overflow:auto;background:#fff;border:1px solid var(--sl-line);border-radius:17px;padding:1.4rem;color:var(--sl-ink);box-shadow:0 24px 100px #0f172a35}
+#account-center .sl-dialog::backdrop{background:#0f172a80;backdrop-filter:blur(3px)}
+#account-center .sl-dialog-head{display:flex;align-items:start;justify-content:space-between;gap:1rem;margin-bottom:.8rem}
+#account-center .sl-dialog-head h3{font-size:1.25rem;overflow-wrap:anywhere}
+#account-center .sl-detail,#account-center .sl-review-form{display:flex;flex-direction:column;gap:1rem}
+#account-center .sl-review-form{border-top:1px solid var(--sl-line);padding-top:1rem}
+#account-center .sl-directory{border-top:1px solid var(--sl-line)}
+#account-center .sl-directory-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.65fr) auto;gap:.7rem;align-items:center;padding:.85rem .15rem;border-bottom:1px solid var(--sl-line)}
+#account-center textarea{min-height:95px;resize:vertical}
+#account-center .form-input{width:100%;font-size:.9rem}
+@media(max-width:560px){#account-center .sl-summary{align-items:flex-start;flex-direction:column}#account-center .sl-summary button{width:100%}#account-center .sl-tab{padding:.75rem .65rem;font-size:.85rem}#account-center .sl-directory-row{grid-template-columns:minmax(0,1fr) auto}#account-center .sl-directory-row>div{grid-column:1/-1}#account-center .sl-filters>label{max-width:none}#account-center .sl-dialog{padding:1rem}}
+
+/* The profile header and workspace now share one account card. */
+#account-center{--sl-ink:#172334;--sl-blue:#0066cc;--sl-line:#e1e7ef;--sl-muted:#64748b}
+#account-center .account-header{display:flex;align-items:center;gap:1.3rem;padding:.3rem 0 1rem}
+#account-center .account-avatar{flex:none}
+#account-center .account-identity{flex:1;min-width:0;text-align:left}
+#account-center .account-membership{font-size:.88rem;font-weight:650;color:var(--sl-blue);margin-top:.45rem}
+#account-center .account-logout{flex:none;background:#fff;border:1px solid #ead8d8;color:#b52b35;border-radius:9px;padding:.7rem .9rem;font-size:.9rem;font-weight:650}
+#account-center .account-logout:hover{background:#fff1f1}
+#account-center .account-profile,#account-center .account-workspace{padding-top:1.5rem}
+#account-center .account-section-title{font-size:1.15rem;font-weight:700;margin-bottom:1.25rem}
+#account-center .account-profile form{max-width:740px}
+#account-center .account-profile .save-btn{width:auto;min-width:160px}
+#account-center .sl-tabs{margin-top:0}
+#account-center .account-workspace{min-height:160px}
+@media(max-width:560px){#account-center .account-header{gap:.8rem;flex-wrap:wrap}#account-center .account-identity h2{font-size:1.2rem}#account-center .account-membership{font-size:.78rem}#account-center .account-logout{margin-left:auto;padding:.5rem .65rem}#account-center .account-profile .save-btn{width:100%}#account-center .account-avatar img{width:76px;height:76px}}
