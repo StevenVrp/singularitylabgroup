@@ -30,7 +30,7 @@ window.initSLHours = async function(client, user) {
  const render=async()=>{
   closeDialog();root.replaceChildren();root.append(notice);
   membership=await loadMember();
-  const active=!!membership?.active, supreme=active&&membership.role==='supreme', submit=active&&(supreme||membership.role==='member'), review=active&&(supreme||['manager','comanager'].includes(membership.role)), label=program(membership?.division);
+  const active=!!membership?.active, supreme=active&&membership.role==='supreme', submit=active&&(supreme||['member','comanager'].includes(membership.role)), review=active&&(supreme||['manager','comanager'].includes(membership.role)), label=program(membership?.division);
   identity.textContent=roleLabel(membership)+(active?' · Class '+membership.class_name+' · '+(supreme?'Both divisions':membership.division==='high'?'High School · CAS':'Middle School · SL'):'');
   const tabs=[['profile','Profile']];if(submit)tabs.push(['mine','My '+label+' hours']);if(review)tabs.push(['review',supreme?'SL / CAS Management':label+' Management']);
   if(!tabs.some(t=>t[0]===tab))tab='profile';
@@ -120,7 +120,7 @@ window.initSLHours = async function(client, user) {
  const showDetails=(a)=>{
   const c=el('div',null,'sl-detail');add(c,pill(a.status),el('p',a.applicant_name+' · Class '+a.class_name+' · '+program(a.division)+' · '+a.activity_date,'sl-muted'),el('p','Project: '+projectName(a),'sl-muted'),el('p','Requested: '+a.requested_hours+' h'+(a.approved_hours!=null?' · Approved: '+a.approved_hours+' h':''),'font-semibold'),el('p',a.description,'whitespace-pre-wrap break-words'),el('p',a.reason?'Reason: '+a.reason:'','whitespace-pre-wrap break-words'));
   const proof=el('div',null,'sl-grid');add(c,quiet('View proof images ('+a.proof_paths.length+')',async()=>{proof.replaceChildren();for(const p of a.proof_paths)await showProof(p,proof)}),proof);
-  const supreme=membership.role==='supreme',submit=supreme||membership.role==='member',review=supreme||membership.role==='manager';
+  const supreme=membership.role==='supreme',submit=supreme||['member','comanager'].includes(membership.role),review=supreme||membership.role==='manager';
   if(tab==='mine'&&submit&&a.user_id===user.id&&(a.status==='pending'||(a.status==='rejected'&&a.division===membership.division)))c.append(action(a.status==='pending'?'Edit application':'Resubmit application',()=>{closeDialog();editor=a;return render()}));
   if(tab==='review'&&review&&(supreme||a.user_id!==user.id)&&(a.status==='pending'||supreme)){
    const [dw,d]=select('Decision',[['','Choose a decision'],['approved','Approve'],['rejected','Not approved'],...(supreme&&a.status!=='pending'?[['pending','Reopen as pending']]:[])],'');
@@ -133,7 +133,7 @@ window.initSLHours = async function(client, user) {
   const c=el('div',null,'sl-detail'),initial=!u.active?'user':['manager','comanager'].includes(u.role)?u.division+'_'+u.role:'member';
   const [rw,ri]=select('Role',[['user','User'],['member','Member'],['high_manager','High School Manager'],['middle_manager','Middle School Manager'],['high_comanager','High School Co-manager'],['middle_comanager','Middle School Co-manager']],initial);
   const [cw,ci]=field('Class (grade-number)','text',u.class_name);ci.placeholder='9-1';const hint=el('p','','sl-muted');
-  const update=()=>{cw.hidden=ri.value==='user';hint.textContent=ri.value==='user'?'Regular website access only. Historical applications are preserved.':ri.value.startsWith('high_')?'Enter a grade 9–12 class. '+(ri.value.endsWith('_comanager')?'Read-only CAS applications and project creation.':'CAS review and project creation.'):ri.value.startsWith('middle_')?'Enter a grade 6–8 class. '+(ri.value.endsWith('_comanager')?'Read-only SL applications and project creation.':'SL review and project creation.'):'Class determines whether the member submits SL or CAS hours.'};ri.onchange=update;update();
+  const update=()=>{cw.hidden=ri.value==='user';hint.textContent=ri.value==='user'?'Regular website access only. Historical applications are preserved.':ri.value.startsWith('high_')?'Enter a grade 9–12 class. '+(ri.value.endsWith('_comanager')?'Submit own CAS applications, view division records and create projects.':'CAS review and project creation.'):ri.value.startsWith('middle_')?'Enter a grade 6–8 class. '+(ri.value.endsWith('_comanager')?'Submit own SL applications, view division records and create projects.':'SL review and project creation.'):'Class determines whether the member submits SL or CAS hours.'};ri.onchange=update;update();
   add(c,quiet('Back to users',openUsers),el('p',u.email,'sl-muted break-all'),rw,cw,hint,action('Save role',async()=>{
    const value=ri.value,cls=ci.value.trim();
    if(value==='user'){if(u.role&&u.active)await rpc('set_member',{p_user:u.user_id,p_role:u.role,p_class:u.class_name,p_active:false});}
