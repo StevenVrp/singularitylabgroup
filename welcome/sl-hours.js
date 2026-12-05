@@ -40,7 +40,7 @@ window.initSLHours = async function(client, user) {
    add(c,heading('Join Singularity Lab'),el('p','Enter your class and your division’s passcode to activate membership.'),cw,pw,action('Activate membership',async()=>{const r=await rpc('join_member',{p_class:ci.value.trim(),p_passcode:pi.value});pi.value='';if(r!=='ok')throw Error(r);sessionStorage.removeItem('sl_join_class');notice.textContent='Membership activated.';tab='mine';await render()}));root.append(c);return}
   if(['mine','review','projects'].includes(tab))projects=await loadProjects();
   if(tab==='mine'||tab==='review'||tab==='applicants'){const current=new Date().getFullYear()-(new Date().getMonth()<8?1:0);const years=Array.from({length:Math.max(6,current-year+1)},(_,i)=>[String(current-i),String(current-i)+'–'+String(current-i+1)]);if(!years.some(y=>y[0]===String(year)))years.push([String(year),String(year)+'–'+String(year+1)]);
-  const [yw,yi]=select('Academic year',years,String(year));yi.onchange=()=>{year=Number(yi.value);page=0;render().catch(fail)};const filters=el('div',null,'sl-filters');filters.append(yw);root.append(filters);
+  const [yw,yi]=select('Academic year',years,String(year));yi.onchange=()=>{year=Number(yi.value);page=0;applicantPage=0;applicant=null;render().catch(fail)};const filters=el('div',null,'sl-filters');filters.append(yw);root.append(filters);
   if(tab==='applicants'){await renderApplicants(filters,supreme);return}
   if(tab==='mine'&&submit){
    const ownDivision=personalDivision||membership.division, ownLabel=program(ownDivision);
@@ -49,7 +49,7 @@ window.initSLHours = async function(client, user) {
    const summary=el('div',null,'sl-summary');const metric=el('div');add(metric,el('p','Approved '+ownLabel+' hours','sl-eyebrow'),el('p',total.toFixed(2)+' h','sl-total'));summary.append(metric);if(ownDivision===membership.division)summary.append(action('+ New '+label+' application',()=>{editor={};return render()}));root.append(summary);
    if(editor){const a=editor,c=card(),[nw,ni]=field('Activity name','text',a.activity_name),[dw,di]=field('Description','textarea',a.description),[tw,ti]=field('Activity date','date',a.activity_date||new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)),[hw,hi]=field('Requested hours','number',a.requested_hours),[fw,fi]=field('Proof images (1–5, max 5 MB each)','file');hi.step='0.01';hi.min='0.01';fi.multiple=true;fi.accept='image/jpeg,image/png,image/webp,image/gif';
     const formDivision=a.status==='pending'?a.division:membership.division;
-    const [projWrap,proj]=select('Project',projectOptions(formDivision),a.status?(a.project_id||'others'):'');
+    const [projWrap,proj]=select('Project',projectOptions(formDivision),a.status?(a.project_id||'others'):'');proj.required=true;
     let keep=[...(a.proof_paths||[])];const retained=el('div',null,'space-y-1');for(const [i,path] of keep.entries()){const label=el('label',' Keep existing image '+(i+1),'block text-sm');const cb=el('input');cb.type='checkbox';cb.checked=true;cb.onchange=()=>{keep=cb.checked?[...keep,path]:keep.filter(x=>x!==path)};label.prepend(cb);retained.append(label)}
     add(c,projWrap,nw,dw,tw,hw,retained,fw,action('Submit application',async()=>{
       const files=[...fi.files],types={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'};
@@ -65,7 +65,7 @@ window.initSLHours = async function(client, user) {
   if(tab==='review'){
    const scope=supreme?division:membership.division;
    const [pw,pi]=select('Project',projectOptions(scope,true),projectFilter);pi.onchange=()=>{projectFilter=pi.value;page=0;render().catch(fail)};filters.append(pw);
-   if(applicant){const banner=el('div',null,'sl-summary');const info=el('div');add(info,heading(applicant.display_name),el('p','Class '+applicant.class_name+' · '+program(applicant.division),'sl-muted'),el('p','Applied '+Number(applicant.requested).toFixed(2)+' h · Approved '+Number(applicant.approved).toFixed(2)+' h · Pending '+Number(applicant.pending).toFixed(2)+' h','font-semibold'));add(banner,info,quiet('Clear applicant',()=>{applicant=null;page=0;return render()}));root.append(banner)}
+   if(applicant){let requested=0,approved=0,pending=0,offset=0;while(true){const batch=check(await client.from('sl_applications').select('requested_hours,approved_hours,status').eq('user_id',applicant.user_id).eq('division',applicant.division).eq('academic_year',year).order('id').range(offset,offset+499));for(const a of batch){requested+=Number(a.requested_hours);if(a.status==='approved')approved+=Number(a.approved_hours);if(a.status==='pending')pending+=Number(a.requested_hours)}if(batch.length<500)break;offset+=batch.length}Object.assign(applicant,{requested,approved,pending});const banner=el('div',null,'sl-summary');const info=el('div');add(info,heading(applicant.display_name),el('p','Class '+applicant.class_name+' · '+program(applicant.division),'sl-muted'),el('p','Applied '+Number(applicant.requested).toFixed(2)+' h · Approved '+Number(applicant.approved).toFixed(2)+' h · Pending '+Number(applicant.pending).toFixed(2)+' h','font-semibold'));add(banner,info,quiet('Back to applicants',()=>{applicant=null;tab='applicants';page=0;return render()}));root.append(banner)}
   }
   const [sw,si]=select('Status',[['all','All statuses'],['pending','Pending'],['approved','Approved'],['rejected','Not approved']],status);si.onchange=()=>{status=si.value;page=0;render().catch(fail)};filters.append(sw);
   root.append(heading(tab==='review'?(supreme?'SL / CAS applications':label+' applications'):program(personalDivision||membership.division)+' application history'));
@@ -74,7 +74,7 @@ window.initSLHours = async function(client, user) {
   for(const a of apps){
    const c=card(),top=el('div',null,'sl-card-top');add(top,pill(a.status),el('span',a.activity_date,'sl-muted'));
    add(c,top,heading(a.activity_name),el('p',a.applicant_name+' · '+a.class_name+(tab==='review'?' · '+(a.division==='middle'?'MS · SL':'HS · CAS'):''),'sl-muted'),el('p','Project: '+projectName(a),'sl-muted'),el('p',short(a.description),'sl-preview'));
-   const bottom=el('div',null,'sl-card-bottom');add(bottom,el('strong',(a.approved_hours??a.requested_hours)+' h'),quiet(tab==='review'&&membership.role!=='comanager'&&a.status==='pending'?'Review':'View details',()=>showDetails(a)));c.append(bottom);grid.append(c)
+   const bottom=el('div',null,'sl-card-bottom');add(bottom,el('strong',(a.approved_hours??a.requested_hours)+' h'+(a.status==='approved'?' approved':' requested')),quiet(tab==='review'&&membership.role!=='comanager'&&a.status==='pending'?'Review':'View details',()=>showDetails(a)));c.append(bottom);grid.append(c)
   }
   const nav=el('div',null,'flex gap-3 items-center');if(page>0)nav.append(button('Previous',()=>{page--;return render()}));nav.append(el('span','Page '+(page+1)+' • '+result.count+' records'));if((page+1)*24<result.count)nav.append(button('Next',()=>{page++;return render()}));root.append(nav);}
   if(review&&tab==='projects'){
@@ -98,7 +98,7 @@ window.initSLHours = async function(client, user) {
  const renderApplicants=async(filters,supreme)=>{
   const scope=supreme?(applicantDivision||'high'):membership.division;
   if(supreme){const [w,i]=select('Division',[['high','High School · CAS'],['middle','Middle School · SL']],scope);i.onchange=()=>{applicantDivision=i.value;applicantPage=0;render().catch(fail)};filters.append(w)}
-  const [w,i]=field('Search by name or class','search',applicantSearch);filters.append(w);filters.append(quiet('Search',()=>{applicantSearch=i.value;applicantPage=0;return render()}));
+  const [w,i]=field('Search by name or class','search',applicantSearch);filters.append(w);const search=()=>{applicantSearch=i.value;applicantPage=0;return render()};i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();search().catch(fail)}});filters.append(quiet('Search',search));
   root.append(heading(program(scope)+' applicants'),el('p','Applied hours include all submitted records, including rejected applications. Approved hours count approved records only.','sl-muted'));
   const rows=await rpc('applicant_directory',{p_division:scope,p_year:year,p_search:applicantSearch,p_offset:applicantPage*50});
   const directory=el('div',null,'sl-directory');for(const u of rows){const line=el('div',null,'sl-directory-row'),identity=el('div'),stats=el('div');add(identity,el('strong',u.display_name),el('p','Class '+u.class_name,'sl-muted'));add(stats,el('strong',Number(u.requested).toFixed(2)+' h applied'),el('p',Number(u.approved).toFixed(2)+' h approved · '+u.application_count+' applications','sl-muted'));add(line,identity,stats,quiet('View applications',()=>{applicant={...u,division:scope};division=scope;tab='review';projectFilter='all';status='all';page=0;return render()}));directory.append(line)}if(!rows.length)directory.append(el('p','No matching applicants.','sl-muted'));root.append(directory);
