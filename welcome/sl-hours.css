@@ -56,3 +56,13 @@
 #account-center .sl-tabs{margin-top:0}
 #account-center .account-workspace{min-height:160px}
 @media(max-width:560px){#account-center .account-header{gap:.8rem;flex-wrap:wrap}#account-center .account-identity h2{font-size:1.2rem}#account-center .account-membership{font-size:.78rem}#account-center .account-logout{margin-left:auto;padding:.5rem .65rem}#account-center .account-profile .save-btn{width:100%}#account-center .account-avatar img{width:76px;height:76px}}
+
+/* Consolidated workspace actions: keep related tools alongside the application grid. */
+#account-center .sl-management-tools{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap}
+#account-center .sl-tool-actions{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+#account-center .sl-join-entry{margin-top:1.5rem;border-top:1px solid var(--sl-line);padding-top:1.25rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+#account-center .sl-join-entry h3{font-size:1rem;margin-bottom:.25rem}
+#account-center .sl-dialog:has(.sl-directory){width:min(850px,calc(100% - 2rem))}
+#account-center .sl-dialog .sl-filters>label{max-width:none}
+#account-center .sl-dialog .sl-directory-row{grid-template-columns:minmax(0,1fr) minmax(0,.8fr) auto}
+@media(max-width:560px){#account-center .sl-tool-actions{width:100%;gap:.4rem}#account-center .sl-tool-actions button{flex:1 1 auto;font-size:.82rem;padding:.55rem .65rem}#account-center .sl-join-entry button{width:100%}#account-center .sl-dialog .sl-directory-row{grid-template-columns:minmax(0,1fr) auto}}
