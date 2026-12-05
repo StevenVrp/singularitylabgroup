@@ -17,53 +17,75 @@ window.initSLHours = async function(client, user) {
  const short=(v,n=110)=>v.length>n?v.slice(0,n)+'…':v;
  const heading=(t)=>el('h3',t,'text-xl font-bold text-slate-900');
  const notice=el('p','','text-sm text-slate-600');notice.setAttribute('role','status');
- let membership,tab='profile',dialog=null,dialogNotice=null,year=new Date().getFullYear()-(new Date().getMonth()<8?1:0), division='all', personalDivision=null, status='all', page=0, directoryPage=0, directorySearch='', editor=null;
+ let membership,tab='profile',dialog=null,dialogNotice=null,year=new Date().getFullYear()-(new Date().getMonth()<8?1:0), division='all', personalDivision=null, projectFilter='all', applicant=null, applicantDivision=null, applicantSearch='', applicantPage=0, projects=[], status='all', page=0, directoryPage=0, directorySearch='', editor=null;
  const program=d=>d==='high'?'CAS':'SL';
  const profile=document.getElementById('account-profile'),nav=document.getElementById('account-nav'),identity=document.getElementById('account-membership');
- const roleLabel=m=>!m||!m.active?'User':m.role==='supreme'?'Supreme Manager':m.role==='manager'?(m.division==='high'?'High School Manager':'Middle School Manager'):'Member';
+ const roleLabel=m=>!m||!m.active?'User':m.role==='supreme'?'Supreme Manager':['manager','comanager'].includes(m.role)?(m.division==='high'?'High School':'Middle School')+' '+(m.role==='comanager'?'Co-manager':'Manager'):'Member';
  const loadMember=async()=>check(await client.from('sl_memberships').select('*').eq('user_id',user.id).maybeSingle());
+ const projectName=a=>a.sl_projects?.name||projects.find(p=>p.id===a.project_id)?.name||(a.project_id?'Project':'Others');
+ const loadProjects=async()=>{let rows=[],offset=0;while(true){const batch=check(await client.from('sl_projects').select('id,division,name').order('name').order('id').range(offset,offset+499));rows.push(...batch);if(batch.length<500)return rows;offset+=batch.length}};
+ const projectOptions=(d,all=false)=>[...(all?[['all','All projects']]:[['','Choose a project']]),['others','Others'],...projects.filter(p=>d==='all'||p.division===d).map(p=>[p.id,p.name+(d==='all'?' · '+program(p.division):'')])];
  const showProof=async(p,target)=>{const {data,error}=await client.storage.from('sl-proofs').createSignedUrl(p,120);if(error)throw error;const a=el('a','Open image','text-sky-700 underline');a.href=data.signedUrl;a.target='_blank';a.rel='noopener noreferrer';const img=el('img',null,'max-h-48 rounded-lg object-contain');img.src=data.signedUrl;img.alt='Application evidence';a.append(img);target.append(a)};
- const listQuery=()=>{let q=client.from('sl_applications').select('*',{count:'exact'}).eq('academic_year',year).order('created_at',{ascending:false}).order('id',{ascending:false});if(tab==='mine')q=q.eq('user_id',user.id).eq('division',personalDivision||membership.division);if(tab==='review'&&division!=='all')q=q.eq('division',division);if(status!=='all')q=q.eq('status',status);return q};
+ const listQuery=()=>{let q=client.from('sl_applications').select('*,sl_projects(name)',{count:'exact'}).eq('academic_year',year).order('created_at',{ascending:false}).order('id',{ascending:false});if(tab==='mine')q=q.eq('user_id',user.id).eq('division',personalDivision||membership.division);if(tab==='review'){const scope=membership.role==='supreme'?division:membership.division;if(scope!=='all')q=q.eq('division',scope);if(applicant)q=q.eq('user_id',applicant.user_id);if(projectFilter==='others')q=q.is('project_id',null);else if(projectFilter!=='all')q=q.eq('project_id',projectFilter)}if(status!=='all')q=q.eq('status',status);return q};
  const render=async()=>{
   closeDialog();root.replaceChildren();root.append(notice);
   membership=await loadMember();
-  const active=!!membership?.active, supreme=active&&membership.role==='supreme', submit=active&&(supreme||membership.role==='member'), review=active&&(supreme||membership.role==='manager'), label=program(membership?.division);
+  const active=!!membership?.active, supreme=active&&membership.role==='supreme', submit=active&&(supreme||membership.role==='member'), review=active&&(supreme||['manager','comanager'].includes(membership.role)), label=program(membership?.division);
   identity.textContent=roleLabel(membership)+(active?' · Class '+membership.class_name+' · '+(supreme?'Both divisions':membership.division==='high'?'High School · CAS':'Middle School · SL'):'');
-  const tabs=[['profile','Profile']];if(submit)tabs.push(['mine','My '+label+' hours']);if(review)tabs.push(['review',supreme?'SL / CAS Applications':label+' Applications']);if(supreme)tabs.push(['members','Users'],['settings','Passcodes']);if(!active&&!membership)tabs.push(['join','Join Singularity Lab']);
+  const tabs=[['profile','Profile']];if(submit)tabs.push(['mine','My '+label+' hours']);if(review)tabs.push(['review',supreme?'SL / CAS Applications':label+' Applications'],['projects','Projects'],['applicants','Applicants']);if(supreme)tabs.push(['members','Users'],['settings','Passcodes']);if(!active&&!membership)tabs.push(['join','Join Singularity Lab']);
   if(!tabs.some(t=>t[0]===tab))tab='profile';
-  nav.replaceChildren();for(const [id,title] of tabs){const b=quiet(title,()=>{tab=id;page=0;status='all';editor=null;return render()});b.className='sl-tab'+(tab===id?' is-active':'');b.setAttribute('aria-current',tab===id?'page':'false');nav.append(b)}
+  nav.replaceChildren();for(const [id,title] of tabs){const b=quiet(title,()=>{tab=id;page=0;status='all';projectFilter='all';applicant=null;editor=null;return render()});b.className='sl-tab'+(tab===id?' is-active':'');b.setAttribute('aria-current',tab===id?'page':'false');nav.append(b)}
   profile.hidden=tab!=='profile';root.hidden=tab==='profile';if(tab==='profile')return;
   if(tab==='join'){const c=card(),[cw,ci]=field('Class (grade-number)','text');ci.placeholder='9-1';const [pw,pi]=field('Division passcode','password');pi.autocomplete='off';const pending=sessionStorage.getItem('sl_join_class');if(pending)ci.value=pending;
    add(c,heading('Join Singularity Lab'),el('p','Enter your class and your division’s passcode to activate membership.'),cw,pw,action('Activate membership',async()=>{const r=await rpc('join_member',{p_class:ci.value.trim(),p_passcode:pi.value});pi.value='';if(r!=='ok')throw Error(r);sessionStorage.removeItem('sl_join_class');notice.textContent='Membership activated.';tab='mine';await render()}));root.append(c);return}
-  if(tab==='mine'||tab==='review'){const current=new Date().getFullYear()-(new Date().getMonth()<8?1:0);const years=Array.from({length:Math.max(6,current-year+1)},(_,i)=>[String(current-i),String(current-i)+'–'+String(current-i+1)]);if(!years.some(y=>y[0]===String(year)))years.push([String(year),String(year)+'–'+String(year+1)]);
+  if(['mine','review','projects'].includes(tab))projects=await loadProjects();
+  if(tab==='mine'||tab==='review'||tab==='applicants'){const current=new Date().getFullYear()-(new Date().getMonth()<8?1:0);const years=Array.from({length:Math.max(6,current-year+1)},(_,i)=>[String(current-i),String(current-i)+'–'+String(current-i+1)]);if(!years.some(y=>y[0]===String(year)))years.push([String(year),String(year)+'–'+String(year+1)]);
   const [yw,yi]=select('Academic year',years,String(year));yi.onchange=()=>{year=Number(yi.value);page=0;render().catch(fail)};const filters=el('div',null,'sl-filters');filters.append(yw);root.append(filters);
+  if(tab==='applicants'){await renderApplicants(filters,supreme);return}
   if(tab==='mine'&&submit){
    const ownDivision=personalDivision||membership.division, ownLabel=program(ownDivision);
    if(supreme){const [pd,pdi]=select('Programme',[['middle','Middle School · SL'],['high','High School · CAS']],ownDivision);pdi.onchange=()=>{personalDivision=pdi.value;page=0;editor=null;render().catch(fail)};filters.append(pd)}else{const history=quiet('View '+program(ownDivision==='high'?'middle':'high')+' history',()=>{personalDivision=ownDivision==='high'?'middle':'high';page=0;editor=null;return render()});filters.append(history)}
    let total=0, count=0, offset=0;do{const result=await client.from('sl_applications').select('approved_hours').eq('user_id',user.id).eq('division',ownDivision).eq('academic_year',year).eq('status','approved').range(offset,offset+499);const rows=check(result);total+=rows.reduce((s,r)=>s+Number(r.approved_hours),0);count=rows.length;offset+=count}while(count===500);
    const summary=el('div',null,'sl-summary');const metric=el('div');add(metric,el('p','Approved '+ownLabel+' hours','sl-eyebrow'),el('p',total.toFixed(2)+' h','sl-total'));summary.append(metric);if(ownDivision===membership.division)summary.append(action('+ New '+label+' application',()=>{editor={};return render()}));root.append(summary);
    if(editor){const a=editor,c=card(),[nw,ni]=field('Activity name','text',a.activity_name),[dw,di]=field('Description','textarea',a.description),[tw,ti]=field('Activity date','date',a.activity_date||new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)),[hw,hi]=field('Requested hours','number',a.requested_hours),[fw,fi]=field('Proof images (1–5, max 5 MB each)','file');hi.step='0.01';hi.min='0.01';fi.multiple=true;fi.accept='image/jpeg,image/png,image/webp,image/gif';
+    const formDivision=a.status==='pending'?a.division:membership.division;
+    const [projWrap,proj]=select('Project',projectOptions(formDivision),a.status?(a.project_id||'others'):'');
     let keep=[...(a.proof_paths||[])];const retained=el('div',null,'space-y-1');for(const [i,path] of keep.entries()){const label=el('label',' Keep existing image '+(i+1),'block text-sm');const cb=el('input');cb.type='checkbox';cb.checked=true;cb.onchange=()=>{keep=cb.checked?[...keep,path]:keep.filter(x=>x!==path)};label.prepend(cb);retained.append(label)}
-    add(c,nw,dw,tw,hw,retained,fw,action('Submit application',async()=>{
+    add(c,projWrap,nw,dw,tw,hw,retained,fw,action('Submit application',async()=>{
       const files=[...fi.files],types={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'};
+      if(!proj.value)throw Error('Choose a project or Others.');
       if(!ni.value.trim()||ni.value.trim().length>150||!di.value.trim()||di.value.trim().length>5000||!ti.value||!(Number(hi.value)>0)||Number(hi.value)>1000)throw Error('Complete all activity fields and enter valid hours.');
       if(files.length+keep.length<1||files.length+keep.length>5||files.some(f=>!types[f.type]||f.size>5242880||!f.size))throw Error('Provide 1–5 supported images, each at most 5 MB.');
       const id=a.status==='pending'?a.id:crypto.randomUUID(),paths=[...keep];
       for(const f of files){const path=user.id+'/'+id+'/'+crypto.randomUUID()+'.'+types[f.type];check(await client.storage.from('sl-proofs').upload(path,f,{contentType:f.type,upsert:false}));paths.push(path)}
-      await rpc('save_application',{p_id:id,p_name:ni.value,p_description:di.value,p_date:ti.value,p_hours:Number(hi.value),p_paths:paths,p_version:a.status==='pending'?a.version:null,p_previous:a.status==='rejected'?a.id:null});editor=null;notice.textContent='Application submitted.';year=Number(ti.value.slice(0,4))-(Number(ti.value.slice(5,7))<9?1:0);page=0;await render()
+      await rpc('save_project_application',{p_project:proj.value==='others'?null:proj.value,p_id:id,p_name:ni.value,p_description:di.value,p_date:ti.value,p_hours:Number(hi.value),p_paths:paths,p_version:a.status==='pending'?a.version:null,p_previous:a.status==='rejected'?a.id:null});editor=null;notice.textContent='Application submitted.';year=Number(ti.value.slice(0,4))-(Number(ti.value.slice(5,7))<9?1:0);page=0;await render()
     }),quiet('Cancel',()=>{editor=null;closeDialog()}));openDialog(a.status==='pending'?'Edit application':a.status==='rejected'?'Resubmit application':'New '+label+' application',c)}
   }
-  if(tab==='review'&&supreme){const [d,di]=select('Division',[['all','Both divisions'],['middle','Middle School · SL'],['high','High School · CAS']],division);di.onchange=()=>{division=di.value;page=0;render().catch(fail)};filters.append(d)}
+  if(tab==='review'&&supreme){const [d,di]=select('Division',[['all','Both divisions'],['middle','Middle School · SL'],['high','High School · CAS']],division);di.onchange=()=>{division=di.value;page=0;projectFilter='all';applicant=null;render().catch(fail)};filters.append(d)}
+  if(tab==='review'){
+   const scope=supreme?division:membership.division;
+   const [pw,pi]=select('Project',projectOptions(scope,true),projectFilter);pi.onchange=()=>{projectFilter=pi.value;page=0;render().catch(fail)};filters.append(pw);
+   if(applicant){const banner=el('div',null,'sl-summary');const info=el('div');add(info,heading(applicant.display_name),el('p','Class '+applicant.class_name+' · '+program(applicant.division),'sl-muted'),el('p','Applied '+Number(applicant.requested).toFixed(2)+' h · Approved '+Number(applicant.approved).toFixed(2)+' h · Pending '+Number(applicant.pending).toFixed(2)+' h','font-semibold'));add(banner,info,quiet('Clear applicant',()=>{applicant=null;page=0;return render()}));root.append(banner)}
+  }
   const [sw,si]=select('Status',[['all','All statuses'],['pending','Pending'],['approved','Approved'],['rejected','Not approved']],status);si.onchange=()=>{status=si.value;page=0;render().catch(fail)};filters.append(sw);
   root.append(heading(tab==='review'?(supreme?'SL / CAS applications':label+' applications'):program(personalDivision||membership.division)+' application history'));
   const result=await listQuery().range(page*24,page*24+23),apps=check(result),grid=el('div',null,'sl-grid');root.append(grid);
   if(!apps.length)grid.append(el('p','No applications match the selected filters.'));
   for(const a of apps){
    const c=card(),top=el('div',null,'sl-card-top');add(top,pill(a.status),el('span',a.activity_date,'sl-muted'));
-   add(c,top,heading(a.activity_name),el('p',a.applicant_name+' · '+a.class_name+(tab==='review'?' · '+(a.division==='middle'?'MS · SL':'HS · CAS'):''),'sl-muted'),el('p',short(a.description),'sl-preview'));
-   const bottom=el('div',null,'sl-card-bottom');add(bottom,el('strong',(a.approved_hours??a.requested_hours)+' h'),quiet(tab==='review'&&a.status==='pending'?'Review':'View details',()=>showDetails(a)));c.append(bottom);grid.append(c)
+   add(c,top,heading(a.activity_name),el('p',a.applicant_name+' · '+a.class_name+(tab==='review'?' · '+(a.division==='middle'?'MS · SL':'HS · CAS'):''),'sl-muted'),el('p','Project: '+projectName(a),'sl-muted'),el('p',short(a.description),'sl-preview'));
+   const bottom=el('div',null,'sl-card-bottom');add(bottom,el('strong',(a.approved_hours??a.requested_hours)+' h'),quiet(tab==='review'&&membership.role!=='comanager'&&a.status==='pending'?'Review':'View details',()=>showDetails(a)));c.append(bottom);grid.append(c)
   }
   const nav=el('div',null,'flex gap-3 items-center');if(page>0)nav.append(button('Previous',()=>{page--;return render()}));nav.append(el('span','Page '+(page+1)+' • '+result.count+' records'));if((page+1)*24<result.count)nav.append(button('Next',()=>{page++;return render()}));root.append(nav);}
+  if(review&&tab==='projects'){
+   const scope=supreme?(division==='all'?'high':division):membership.division;
+   const controls=el('div',null,'sl-filters');
+   if(supreme){const [w,i]=select('Division',[['high','High School · CAS'],['middle','Middle School · SL']],scope);i.onchange=()=>{division=i.value;render().catch(fail)};controls.append(w)}
+   root.append(heading(program(scope)+' projects'),controls);
+   const [w,i]=field('New project name');i.maxLength=100;i.placeholder='Enter project name';
+   const create=card();add(create,w,action('Create project',async()=>{if(!i.value.trim())throw Error('Enter a project name.');await rpc('create_project',{p_division:scope,p_name:i.value.trim()});notice.textContent='Project created.';await render()}));root.append(create);
+   const grid=el('div',null,'sl-grid');for(const p of [{id:'others',name:'Others'},...projects.filter(p=>p.division===scope)]){const c=card();add(c,heading(p.name),el('p',p.id==='others'?'Applications without a named project':'View all applications for this project','sl-muted'),quiet('View applications',()=>{tab='review';division=scope;projectFilter=p.id;applicant=null;status='all';page=0;return render()}));grid.append(c)}root.append(grid);
+  }
   if(supreme&&tab==='settings'){const admin=card();admin.append(heading('Registration passcodes'),el('p','Set or replace the passcode for each division. Existing members are unaffected.','sl-muted'));
    for(const d of ['middle','high']){const [w,i]=field((d==='middle'?'Middle School':'High School')+' new passcode','password');i.autocomplete='new-password';add(admin,w,button('Rotate '+d+' school passcode',async()=>{if(!confirm('Replace the '+d+' school registration passcode?'))return;await rpc('set_passcode',{p_division:d,p_passcode:i.value});i.value='';notice.textContent='Passcode updated.'}))}root.append(admin)}
   if(supreme&&tab==='members'){const admin=card();admin.append(heading('User management'));
@@ -73,8 +95,17 @@ window.initSLHours = async function(client, user) {
    if(directoryPage>0)admin.append(button('Previous users',()=>{directoryPage--;return render()}));if(users.length===50)admin.append(button('Next users',()=>{directoryPage++;return render()}));root.append(admin)
   }
  };
+ const renderApplicants=async(filters,supreme)=>{
+  const scope=supreme?(applicantDivision||'high'):membership.division;
+  if(supreme){const [w,i]=select('Division',[['high','High School · CAS'],['middle','Middle School · SL']],scope);i.onchange=()=>{applicantDivision=i.value;applicantPage=0;render().catch(fail)};filters.append(w)}
+  const [w,i]=field('Search by name or class','search',applicantSearch);filters.append(w);filters.append(quiet('Search',()=>{applicantSearch=i.value;applicantPage=0;return render()}));
+  root.append(heading(program(scope)+' applicants'),el('p','Applied hours include all submitted records, including rejected applications. Approved hours count approved records only.','sl-muted'));
+  const rows=await rpc('applicant_directory',{p_division:scope,p_year:year,p_search:applicantSearch,p_offset:applicantPage*50});
+  const directory=el('div',null,'sl-directory');for(const u of rows){const line=el('div',null,'sl-directory-row'),identity=el('div'),stats=el('div');add(identity,el('strong',u.display_name),el('p','Class '+u.class_name,'sl-muted'));add(stats,el('strong',Number(u.requested).toFixed(2)+' h applied'),el('p',Number(u.approved).toFixed(2)+' h approved · '+u.application_count+' applications','sl-muted'));add(line,identity,stats,quiet('View applications',()=>{applicant={...u,division:scope};division=scope;tab='review';projectFilter='all';status='all';page=0;return render()}));directory.append(line)}if(!rows.length)directory.append(el('p','No matching applicants.','sl-muted'));root.append(directory);
+  const controls=el('div',null,'sl-filters');if(applicantPage>0)controls.append(quiet('Previous',()=>{applicantPage--;return render()}));if(rows.length===50)controls.append(quiet('Next',()=>{applicantPage++;return render()}));root.append(controls)
+ };
  const showDetails=(a)=>{
-  const c=el('div',null,'sl-detail');add(c,pill(a.status),el('p',a.applicant_name+' · Class '+a.class_name+' · '+program(a.division)+' · '+a.activity_date,'sl-muted'),el('p','Requested: '+a.requested_hours+' h'+(a.approved_hours!=null?' · Approved: '+a.approved_hours+' h':''),'font-semibold'),el('p',a.description,'whitespace-pre-wrap break-words'),el('p',a.reason?'Reason: '+a.reason:'','whitespace-pre-wrap break-words'));
+  const c=el('div',null,'sl-detail');add(c,pill(a.status),el('p',a.applicant_name+' · Class '+a.class_name+' · '+program(a.division)+' · '+a.activity_date,'sl-muted'),el('p','Project: '+projectName(a),'sl-muted'),el('p','Requested: '+a.requested_hours+' h'+(a.approved_hours!=null?' · Approved: '+a.approved_hours+' h':''),'font-semibold'),el('p',a.description,'whitespace-pre-wrap break-words'),el('p',a.reason?'Reason: '+a.reason:'','whitespace-pre-wrap break-words'));
   const proof=el('div',null,'sl-grid');add(c,quiet('View proof images ('+a.proof_paths.length+')',async()=>{proof.replaceChildren();for(const p of a.proof_paths)await showProof(p,proof)}),proof);
   const supreme=membership.role==='supreme',submit=supreme||membership.role==='member',review=supreme||membership.role==='manager';
   if(tab==='mine'&&submit&&a.user_id===user.id&&(a.status==='pending'||(a.status==='rejected'&&a.division===membership.division)))c.append(action(a.status==='pending'?'Edit application':'Resubmit application',()=>{closeDialog();editor=a;return render()}));
@@ -86,14 +117,14 @@ window.initSLHours = async function(client, user) {
   openDialog(a.activity_name,c);
  };
  const editMember=(u)=>{
-  const c=el('div',null,'sl-detail'),initial=!u.active?'user':u.role==='manager'?(u.division==='high'?'high_manager':'middle_manager'):'member';
-  const [rw,ri]=select('Role',[['user','User'],['member','Member'],['high_manager','High School Manager'],['middle_manager','Middle School Manager']],initial);
+  const c=el('div',null,'sl-detail'),initial=!u.active?'user':['manager','comanager'].includes(u.role)?u.division+'_'+u.role:'member';
+  const [rw,ri]=select('Role',[['user','User'],['member','Member'],['high_manager','High School Manager'],['middle_manager','Middle School Manager'],['high_comanager','High School Co-manager'],['middle_comanager','Middle School Co-manager']],initial);
   const [cw,ci]=field('Class (grade-number)','text',u.class_name);ci.placeholder='9-1';const hint=el('p','','sl-muted');
-  const update=()=>{cw.hidden=ri.value==='user';hint.textContent=ri.value==='user'?'Regular website access only. Historical applications are preserved.':ri.value==='high_manager'?'Enter a grade 9–12 class. This manager reviews CAS applications only.':ri.value==='middle_manager'?'Enter a grade 6–8 class. This manager reviews SL applications only.':'Class determines whether the member submits SL or CAS hours.'};ri.onchange=update;update();
+  const update=()=>{cw.hidden=ri.value==='user';hint.textContent=ri.value==='user'?'Regular website access only. Historical applications are preserved.':ri.value.startsWith('high_')?'Enter a grade 9–12 class. '+(ri.value.endsWith('_comanager')?'Read-only CAS applications and project creation.':'CAS review and project creation.'):ri.value.startsWith('middle_')?'Enter a grade 6–8 class. '+(ri.value.endsWith('_comanager')?'Read-only SL applications and project creation.':'SL review and project creation.'):'Class determines whether the member submits SL or CAS hours.'};ri.onchange=update;update();
   add(c,el('p',u.email,'sl-muted break-all'),rw,cw,hint,action('Save role',async()=>{
    const value=ri.value,cls=ci.value.trim();
    if(value==='user'){if(u.role&&u.active)await rpc('set_member',{p_user:u.user_id,p_role:u.role,p_class:u.class_name,p_active:false});}
-   else{if(!/^(6|7|8|9|10|11|12)-[1-9][0-9]?$/.test(cls))throw Error('Enter a valid class, for example 9-1.');const grade=Number(cls.split('-')[0]);if(value==='high_manager'&&grade<9||value==='middle_manager'&&grade>8)throw Error('The selected manager role must match the school division.');await rpc('set_member',{p_user:u.user_id,p_role:value==='member'?'member':'manager',p_class:cls,p_active:true})}
+   else{if(!/^(6|7|8|9|10|11|12)-[1-9][0-9]?$/.test(cls))throw Error('Enter a valid class, for example 9-1.');const grade=Number(cls.split('-')[0]);if(value.startsWith('high_')&&grade<9||value.startsWith('middle_')&&grade>8)throw Error('The selected manager role must match the school division.');await rpc('set_member',{p_user:u.user_id,p_role:value==='member'?'member':value.endsWith('_comanager')?'comanager':'manager',p_class:cls,p_active:true})}
    notice.textContent='Role updated.';await render()
   }));openDialog(u.display_name||u.email,c)
  };
