@@ -13,7 +13,7 @@ window.initSLHours = async function(client, user) {
  const action=(text,fn)=>{const b=button(text,fn);b.className='sl-primary';return b};
  const pill=(status)=>el('span',status==='rejected'?'Not approved':status[0].toUpperCase()+status.slice(1),'sl-status sl-status-'+status);
  const closeDialog=()=>{if(dialog){const old=dialog;dialog=null;dialogNotice=null;old.remove()}};
- const openDialog=(title,body)=>{closeDialog();dialog=el('dialog',null,'sl-dialog');const top=el('div',null,'sl-dialog-head');const x=quiet('Close',()=>{editor=null;closeDialog()});x.setAttribute('aria-label','Close dialog');add(top,heading(title),x);dialogNotice=el('p','','text-sm text-red-700');dialogNotice.setAttribute('role','alert');add(dialog,top,dialogNotice,body);dialog.setAttribute('aria-label',title);const currentDialog=dialog;dialog.addEventListener('close',()=>{if(dialog===currentDialog){currentDialog.remove();dialog=null;dialogNotice=null;editor=null}},{once:true});root.append(dialog);dialog.showModal()};
+ const openDialog=(title,body)=>{closeDialog();dialog=el('dialog',null,'sl-dialog');const top=el('div',null,'sl-dialog-head');const x=quiet('Close',()=>{editor=null;closeDialog()});x.setAttribute('aria-label','Close dialog');add(top,heading(title),x);dialogNotice=el('p','','text-sm text-red-700');dialogNotice.setAttribute('role','alert');add(dialog,top,dialogNotice,body);dialog.setAttribute('aria-label',title);const currentDialog=dialog;dialog.addEventListener('close',()=>{if(dialog===currentDialog){currentDialog.remove();dialog=null;dialogNotice=null;editor=null}},{once:true});document.getElementById('account-center').append(dialog);dialog.showModal()};
  const short=(v,n=110)=>v.length>n?v.slice(0,n)+'…':v;
  const heading=(t)=>el('h3',t,'text-xl font-bold text-slate-900');
  const notice=el('p','','text-sm text-slate-600');notice.setAttribute('role','status');
@@ -32,16 +32,19 @@ window.initSLHours = async function(client, user) {
   membership=await loadMember();
   const active=!!membership?.active, supreme=active&&membership.role==='supreme', submit=active&&(supreme||membership.role==='member'), review=active&&(supreme||['manager','comanager'].includes(membership.role)), label=program(membership?.division);
   identity.textContent=roleLabel(membership)+(active?' · Class '+membership.class_name+' · '+(supreme?'Both divisions':membership.division==='high'?'High School · CAS':'Middle School · SL'):'');
-  const tabs=[['profile','Profile']];if(submit)tabs.push(['mine','My '+label+' hours']);if(review)tabs.push(['review',supreme?'SL / CAS Applications':label+' Applications'],['projects','Projects'],['applicants','Applicants']);if(supreme)tabs.push(['members','Users'],['settings','Passcodes']);if(!active&&!membership)tabs.push(['join','Join Singularity Lab']);
+  const tabs=[['profile','Profile']];if(submit)tabs.push(['mine','My '+label+' hours']);if(review)tabs.push(['review',supreme?'SL / CAS Management':label+' Management']);
   if(!tabs.some(t=>t[0]===tab))tab='profile';
   nav.replaceChildren();for(const [id,title] of tabs){const b=quiet(title,()=>{tab=id;page=0;status='all';projectFilter='all';applicant=null;editor=null;return render()});b.className='sl-tab'+(tab===id?' is-active':'');b.setAttribute('aria-current',tab===id?'page':'false');nav.append(b)}
-  profile.hidden=tab!=='profile';root.hidden=tab==='profile';if(tab==='profile')return;
-  if(tab==='join'){const c=card(),[cw,ci]=field('Class (grade-number)','text');ci.placeholder='9-1';const [pw,pi]=field('Division passcode','password');pi.autocomplete='off';const pending=sessionStorage.getItem('sl_join_class');if(pending)ci.value=pending;
-   add(c,heading('Join Singularity Lab'),el('p','Enter your class and your division’s passcode to activate membership.'),cw,pw,action('Activate membership',async()=>{const r=await rpc('join_member',{p_class:ci.value.trim(),p_passcode:pi.value});pi.value='';if(r!=='ok')throw Error(r);sessionStorage.removeItem('sl_join_class');notice.textContent='Membership activated.';tab='mine';await render()}));root.append(c);return}
-  if(['mine','review','projects'].includes(tab))projects=await loadProjects();
-  if(tab==='mine'||tab==='review'||tab==='applicants'){const current=new Date().getFullYear()-(new Date().getMonth()<8?1:0);const years=Array.from({length:Math.max(6,current-year+1)},(_,i)=>[String(current-i),String(current-i)+'–'+String(current-i+1)]);if(!years.some(y=>y[0]===String(year)))years.push([String(year),String(year)+'–'+String(year+1)]);
-  const [yw,yi]=select('Academic year',years,String(year));yi.onchange=()=>{year=Number(yi.value);page=0;applicantPage=0;applicant=null;render().catch(fail)};const filters=el('div',null,'sl-filters');filters.append(yw);root.append(filters);
-  if(tab==='applicants'){await renderApplicants(filters,supreme);return}
+  profile.hidden=tab!=='profile';root.hidden=tab==='profile';
+  const oldJoin=profile.querySelector('.sl-join-entry');if(oldJoin)oldJoin.remove();
+  if(tab==='profile'){
+   if(!membership){const entry=el('div',null,'sl-join-entry');const copy=el('div');add(copy,heading('Singularity Lab membership'),el('p','Already a member? Activate your SL or CAS access.','sl-muted'));add(entry,copy,action('Join Singularity Lab',joinDialog));profile.append(entry)}
+   else if(!active){const entry=el('p','Your account has regular website access. Contact the Supreme Manager about membership.','sl-muted sl-join-entry');profile.append(entry)}
+   return
+  }
+  projects=await loadProjects();
+  if(tab==='mine'||tab==='review'){const current=new Date().getFullYear()-(new Date().getMonth()<8?1:0);const years=Array.from({length:Math.max(6,current-year+1)},(_,i)=>[String(current-i),String(current-i)+'–'+String(current-i+1)]);if(!years.some(y=>y[0]===String(year)))years.push([String(year),String(year)+'–'+String(year+1)]);
+  const [yw,yi]=select('Academic year',years,String(year));yi.onchange=()=>{year=Number(yi.value);page=0;applicantPage=0;render().catch(fail)};const filters=el('div',null,'sl-filters');filters.append(yw);root.append(filters);
   if(tab==='mine'&&submit){
    const ownDivision=personalDivision||membership.division, ownLabel=program(ownDivision);
    if(supreme){const [pd,pdi]=select('Programme',[['middle','Middle School · SL'],['high','High School · CAS']],ownDivision);pdi.onchange=()=>{personalDivision=pdi.value;page=0;editor=null;render().catch(fail)};filters.append(pd)}else{const history=quiet('View '+program(ownDivision==='high'?'middle':'high')+' history',()=>{personalDivision=ownDivision==='high'?'middle':'high';page=0;editor=null;return render()});filters.append(history)}
@@ -63,9 +66,12 @@ window.initSLHours = async function(client, user) {
   }
   if(tab==='review'&&supreme){const [d,di]=select('Division',[['all','Both divisions'],['middle','Middle School · SL'],['high','High School · CAS']],division);di.onchange=()=>{division=di.value;page=0;projectFilter='all';applicant=null;render().catch(fail)};filters.append(d)}
   if(tab==='review'){
+   const toolbar=el('div',null,'sl-management-tools');const section=el('div');add(section,heading('Management workspace'),el('p','Browse applications by project, status or applicant.','sl-muted'));const actions=el('div',null,'sl-tool-actions');
+   add(actions,quiet('Applicants',()=>openApplicants()),action('+ Project',()=>openProject()));if(supreme)add(actions,quiet('Manage users',()=>openUsers()),quiet('Passcodes',()=>openPasscodes()));
+   add(toolbar,section,actions);root.insertBefore(toolbar,filters);
    const scope=supreme?division:membership.division;
    const [pw,pi]=select('Project',projectOptions(scope,true),projectFilter);pi.onchange=()=>{projectFilter=pi.value;page=0;render().catch(fail)};filters.append(pw);
-   if(applicant){let requested=0,approved=0,pending=0,offset=0;while(true){const batch=check(await client.from('sl_applications').select('requested_hours,approved_hours,status').eq('user_id',applicant.user_id).eq('division',applicant.division).eq('academic_year',year).order('id').range(offset,offset+499));for(const a of batch){requested+=Number(a.requested_hours);if(a.status==='approved')approved+=Number(a.approved_hours);if(a.status==='pending')pending+=Number(a.requested_hours)}if(batch.length<500)break;offset+=batch.length}Object.assign(applicant,{requested,approved,pending});const banner=el('div',null,'sl-summary');const info=el('div');add(info,heading(applicant.display_name),el('p','Class '+applicant.class_name+' · '+program(applicant.division),'sl-muted'),el('p','Applied '+Number(applicant.requested).toFixed(2)+' h · Approved '+Number(applicant.approved).toFixed(2)+' h · Pending '+Number(applicant.pending).toFixed(2)+' h','font-semibold'));add(banner,info,quiet('Back to applicants',()=>{applicant=null;tab='applicants';page=0;return render()}));root.append(banner)}
+   if(applicant){let requested=0,approved=0,pending=0,offset=0;while(true){const batch=check(await client.from('sl_applications').select('requested_hours,approved_hours,status').eq('user_id',applicant.user_id).eq('division',applicant.division).eq('academic_year',year).order('id').range(offset,offset+499));for(const a of batch){requested+=Number(a.requested_hours);if(a.status==='approved')approved+=Number(a.approved_hours);if(a.status==='pending')pending+=Number(a.requested_hours)}if(batch.length<500)break;offset+=batch.length}Object.assign(applicant,{requested,approved,pending});const banner=el('div',null,'sl-summary');const info=el('div');add(info,heading(applicant.display_name),el('p','Class '+applicant.class_name+' · '+program(applicant.division),'sl-muted'),el('p','Applied '+Number(applicant.requested).toFixed(2)+' h · Approved '+Number(applicant.approved).toFixed(2)+' h · Pending '+Number(applicant.pending).toFixed(2)+' h','font-semibold'));add(banner,info,quiet('Clear applicant',()=>{applicant=null;page=0;return render()}));root.append(banner)}
   }
   const [sw,si]=select('Status',[['all','All statuses'],['pending','Pending'],['approved','Approved'],['rejected','Not approved']],status);si.onchange=()=>{status=si.value;page=0;render().catch(fail)};filters.append(sw);
   root.append(heading(tab==='review'?(supreme?'SL / CAS applications':label+' applications'):program(personalDivision||membership.division)+' application history'));
@@ -77,32 +83,39 @@ window.initSLHours = async function(client, user) {
    const bottom=el('div',null,'sl-card-bottom');add(bottom,el('strong',(a.approved_hours??a.requested_hours)+' h'+(a.status==='approved'?' approved':' requested')),quiet(tab==='review'&&membership.role!=='comanager'&&a.status==='pending'?'Review':'View details',()=>showDetails(a)));c.append(bottom);grid.append(c)
   }
   const nav=el('div',null,'flex gap-3 items-center');if(page>0)nav.append(button('Previous',()=>{page--;return render()}));nav.append(el('span','Page '+(page+1)+' • '+result.count+' records'));if((page+1)*24<result.count)nav.append(button('Next',()=>{page++;return render()}));root.append(nav);}
-  if(review&&tab==='projects'){
-   const scope=supreme?(division==='all'?'high':division):membership.division;
-   const controls=el('div',null,'sl-filters');
-   if(supreme){const [w,i]=select('Division',[['high','High School · CAS'],['middle','Middle School · SL']],scope);i.onchange=()=>{division=i.value;render().catch(fail)};controls.append(w)}
-   root.append(heading(program(scope)+' projects'),controls);
-   const [w,i]=field('New project name');i.maxLength=100;i.placeholder='Enter project name';
-   const create=card();add(create,w,action('Create project',async()=>{if(!i.value.trim())throw Error('Enter a project name.');await rpc('create_project',{p_division:scope,p_name:i.value.trim()});notice.textContent='Project created.';await render()}));root.append(create);
-   const grid=el('div',null,'sl-grid');for(const p of [{id:'others',name:'Others'},...projects.filter(p=>p.division===scope)]){const c=card();add(c,heading(p.name),el('p',p.id==='others'?'Applications without a named project':'View all applications for this project','sl-muted'),quiet('View applications',()=>{tab='review';division=scope;projectFilter=p.id;applicant=null;status='all';page=0;return render()}));grid.append(c)}root.append(grid);
-  }
-  if(supreme&&tab==='settings'){const admin=card();admin.append(heading('Registration passcodes'),el('p','Set or replace the passcode for each division. Existing members are unaffected.','sl-muted'));
-   for(const d of ['middle','high']){const [w,i]=field((d==='middle'?'Middle School':'High School')+' new passcode','password');i.autocomplete='new-password';add(admin,w,button('Rotate '+d+' school passcode',async()=>{if(!confirm('Replace the '+d+' school registration passcode?'))return;await rpc('set_passcode',{p_division:d,p_passcode:i.value});i.value='';notice.textContent='Passcode updated.'}))}root.append(admin)}
-  if(supreme&&tab==='members'){const admin=card();admin.append(heading('User management'));
-   const [w,i]=field('Search verified users by name, email or class','search',directorySearch);add(admin,w,button('Search',()=>{directorySearch=i.value;directoryPage=0;return render()}));
-   const users=await rpc('directory',{p_search:directorySearch,p_offset:directoryPage*50});
-   const directory=el('div',null,'sl-directory');for(const u of users){const line=el('div',null,'sl-directory-row'),identity=el('div');add(identity,el('strong',u.display_name||u.email),el('p',u.email,'sl-muted break-all'));add(line,identity,el('span',roleLabel(u)+(u.active&&u.class_name?' · '+u.class_name:''),'sl-muted'));if(u.role!=='supreme')line.append(quiet('Edit',()=>editMember(u)));directory.append(line)}admin.append(directory);
-   if(directoryPage>0)admin.append(button('Previous users',()=>{directoryPage--;return render()}));if(users.length===50)admin.append(button('Next users',()=>{directoryPage++;return render()}));root.append(admin)
-  }
  };
- const renderApplicants=async(filters,supreme)=>{
-  const scope=supreme?(applicantDivision||'high'):membership.division;
-  if(supreme){const [w,i]=select('Division',[['high','High School · CAS'],['middle','Middle School · SL']],scope);i.onchange=()=>{applicantDivision=i.value;applicantPage=0;render().catch(fail)};filters.append(w)}
-  const [w,i]=field('Search by name or class','search',applicantSearch);filters.append(w);const search=()=>{applicantSearch=i.value;applicantPage=0;return render()};i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();search().catch(fail)}});filters.append(quiet('Search',search));
-  root.append(heading(program(scope)+' applicants'),el('p','Applied hours include all submitted records, including rejected applications. Approved hours count approved records only.','sl-muted'));
+ const joinDialog=()=>{
+  const c=el('div',null,'sl-detail'),[cw,ci]=field('Class (grade-number)','text');ci.placeholder='9-1';const [pw,pi]=field('Division passcode','password');pi.autocomplete='off';const pending=sessionStorage.getItem('sl_join_class');if(pending)ci.value=pending;
+  add(c,el('p','Enter your class and division passcode to activate membership.','sl-muted'),cw,pw,action('Activate membership',async()=>{const r=await rpc('join_member',{p_class:ci.value.trim(),p_passcode:pi.value});pi.value='';if(r!=='ok')throw Error(r);sessionStorage.removeItem('sl_join_class');notice.textContent='Membership activated.';tab='mine';await render()}));openDialog('Join Singularity Lab',c)
+ };
+ const openProject=()=>{
+  const supreme=membership.role==='supreme',c=el('div',null,'sl-detail');
+  const [dw,di]=select('Division',[['high','High School · CAS'],['middle','Middle School · SL']],supreme?(division==='all'?'high':division):membership.division);di.disabled=!supreme;
+  const [w,i]=field('Project name');i.maxLength=100;i.placeholder='Enter project name';
+  add(c,el('p','New projects become available to members in the selected division. Others is always available.','sl-muted'),dw,w,action('Create project',async()=>{if(!i.value.trim())throw Error('Enter a project name.');const id=await rpc('create_project',{p_division:di.value,p_name:i.value.trim()});notice.textContent='Project created.';division=di.value;projectFilter=id;applicant=null;status='all';page=0;await render()}));openDialog('Create project',c)
+ };
+ const openApplicants=async()=>{
+  const supreme=membership.role==='supreme',c=el('div',null,'sl-detail'),controls=el('div',null,'sl-filters');const scope=supreme?(applicantDivision||(division==='all'?'high':division)):membership.division;
+  if(supreme){const [w,i]=select('Division',[['high','High School · CAS'],['middle','Middle School · SL']],scope);i.onchange=()=>{applicantDivision=i.value;applicantPage=0;openApplicants().catch(fail)};controls.append(w)}
+  const [w,i]=field('Search name or class','search',applicantSearch);controls.append(w);const search=()=>{applicantSearch=i.value;applicantPage=0;return openApplicants()};i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();search().catch(fail)}});controls.append(quiet('Search',search));
+  add(c,el('p',program(scope)+' · '+year+'–'+(year+1)+' · Applied hours include rejected records.','sl-muted'),controls);
   const rows=await rpc('applicant_directory',{p_division:scope,p_year:year,p_search:applicantSearch,p_offset:applicantPage*50});
-  const directory=el('div',null,'sl-directory');for(const u of rows){const line=el('div',null,'sl-directory-row'),identity=el('div'),stats=el('div');add(identity,el('strong',u.display_name),el('p','Class '+u.class_name,'sl-muted'));add(stats,el('strong',Number(u.requested).toFixed(2)+' h applied'),el('p',Number(u.approved).toFixed(2)+' h approved · '+u.application_count+' applications','sl-muted'));add(line,identity,stats,quiet('View applications',()=>{applicant={...u,division:scope};division=scope;tab='review';projectFilter='all';status='all';page=0;return render()}));directory.append(line)}if(!rows.length)directory.append(el('p','No matching applicants.','sl-muted'));root.append(directory);
-  const controls=el('div',null,'sl-filters');if(applicantPage>0)controls.append(quiet('Previous',()=>{applicantPage--;return render()}));if(rows.length===50)controls.append(quiet('Next',()=>{applicantPage++;return render()}));root.append(controls)
+  const directory=el('div',null,'sl-directory');
+  for(const u of rows){const line=el('div',null,'sl-directory-row'),id=el('div'),stats=el('div');add(id,el('strong',u.display_name),el('p','Class '+u.class_name,'sl-muted'));add(stats,el('strong',Number(u.requested).toFixed(2)+' h applied'),el('p',Number(u.approved).toFixed(2)+' h approved · '+u.application_count+' applications','sl-muted'));add(line,id,stats,quiet('View',()=>{applicant={...u,division:scope};division=scope;tab='review';projectFilter='all';status='all';page=0;return render()}));directory.append(line)}
+  if(!rows.length)directory.append(el('p','No matching applicants.','sl-muted'));c.append(directory);
+  const pages=el('div',null,'sl-filters');if(applicantPage>0)pages.append(quiet('Previous',()=>{applicantPage--;return openApplicants()}));if(rows.length===50)pages.append(quiet('Next',()=>{applicantPage++;return openApplicants()}));c.append(pages);openDialog('Find an applicant',c)
+ };
+ const openUsers=async()=>{
+  if(membership.role!=='supreme')throw Error('Forbidden');
+  const c=el('div',null,'sl-detail'),controls=el('div',null,'sl-filters');const [w,i]=field('Search name, email or class','search',directorySearch);const search=()=>{directorySearch=i.value;directoryPage=0;return openUsers()};i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();search().catch(fail)}});add(controls,w,quiet('Search',search));c.append(controls);
+  const users=await rpc('directory',{p_search:directorySearch,p_offset:directoryPage*50});const directory=el('div',null,'sl-directory');
+  for(const u of users){const line=el('div',null,'sl-directory-row'),id=el('div');add(id,el('strong',u.display_name||u.email),el('p',u.email,'sl-muted break-all'));add(line,id,el('span',roleLabel(u)+(u.active&&u.class_name?' · '+u.class_name:''),'sl-muted'));if(u.role!=='supreme')line.append(quiet('Edit',()=>editMember(u)));directory.append(line)}if(!users.length)directory.append(el('p','No matching users.','sl-muted'));c.append(directory);
+  const pages=el('div',null,'sl-filters');if(directoryPage>0)pages.append(quiet('Previous',()=>{directoryPage--;return openUsers()}));if(users.length===50)pages.append(quiet('Next',()=>{directoryPage++;return openUsers()}));c.append(pages);openDialog('Manage users',c)
+ };
+ const openPasscodes=()=>{
+  if(membership.role!=='supreme')throw Error('Forbidden');
+  const c=el('div',null,'sl-detail');c.append(el('p','Set or replace each division’s passcode. Existing members are unaffected.','sl-muted'));
+  for(const d of ['middle','high']){const p=card(),[w,i]=field((d==='middle'?'Middle School · SL':'High School · CAS')+' passcode','password');i.autocomplete='new-password';const result=el('p','','sl-muted');add(p,w,action('Update passcode',async()=>{if(!confirm('Replace the '+d+' school registration passcode?'))return;await rpc('set_passcode',{p_division:d,p_passcode:i.value});i.value='';result.textContent='Passcode updated.'}),result);c.append(p)}openDialog('Registration passcodes',c)
  };
  const showDetails=(a)=>{
   const c=el('div',null,'sl-detail');add(c,pill(a.status),el('p',a.applicant_name+' · Class '+a.class_name+' · '+program(a.division)+' · '+a.activity_date,'sl-muted'),el('p','Project: '+projectName(a),'sl-muted'),el('p','Requested: '+a.requested_hours+' h'+(a.approved_hours!=null?' · Approved: '+a.approved_hours+' h':''),'font-semibold'),el('p',a.description,'whitespace-pre-wrap break-words'),el('p',a.reason?'Reason: '+a.reason:'','whitespace-pre-wrap break-words'));
@@ -121,14 +134,14 @@ window.initSLHours = async function(client, user) {
   const [rw,ri]=select('Role',[['user','User'],['member','Member'],['high_manager','High School Manager'],['middle_manager','Middle School Manager'],['high_comanager','High School Co-manager'],['middle_comanager','Middle School Co-manager']],initial);
   const [cw,ci]=field('Class (grade-number)','text',u.class_name);ci.placeholder='9-1';const hint=el('p','','sl-muted');
   const update=()=>{cw.hidden=ri.value==='user';hint.textContent=ri.value==='user'?'Regular website access only. Historical applications are preserved.':ri.value.startsWith('high_')?'Enter a grade 9–12 class. '+(ri.value.endsWith('_comanager')?'Read-only CAS applications and project creation.':'CAS review and project creation.'):ri.value.startsWith('middle_')?'Enter a grade 6–8 class. '+(ri.value.endsWith('_comanager')?'Read-only SL applications and project creation.':'SL review and project creation.'):'Class determines whether the member submits SL or CAS hours.'};ri.onchange=update;update();
-  add(c,el('p',u.email,'sl-muted break-all'),rw,cw,hint,action('Save role',async()=>{
+  add(c,quiet('Back to users',openUsers),el('p',u.email,'sl-muted break-all'),rw,cw,hint,action('Save role',async()=>{
    const value=ri.value,cls=ci.value.trim();
    if(value==='user'){if(u.role&&u.active)await rpc('set_member',{p_user:u.user_id,p_role:u.role,p_class:u.class_name,p_active:false});}
    else{if(!/^(6|7|8|9|10|11|12)-[1-9][0-9]?$/.test(cls))throw Error('Enter a valid class, for example 9-1.');const grade=Number(cls.split('-')[0]);if(value.startsWith('high_')&&grade<9||value.startsWith('middle_')&&grade>8)throw Error('The selected manager role must match the school division.');await rpc('set_member',{p_user:u.user_id,p_role:value==='member'?'member':value.endsWith('_comanager')?'comanager':'manager',p_class:cls,p_active:true})}
-   notice.textContent='Role updated.';await render()
+   notice.textContent='Role updated.';await openUsers();if(dialogNotice){dialogNotice.textContent='Role updated.';dialogNotice.className='text-sm text-emerald-700'}
   }));openDialog(u.display_name||u.email,c)
  };
  const decide=async(a,s,h,r)=>{await rpc('review_application',{p_id:a.id,p_status:s,p_hours:h,p_reason:r,p_version:a.version});notice.textContent='Decision saved.';await render()};
- const fail=e=>{root.hidden=false;notice.textContent='SL / CAS workspace unavailable: '+(e.message||String(e));notice.className='text-red-700 text-sm';if(!root.contains(notice))root.append(notice)};
+ const fail=e=>{const target=dialogNotice||notice;if(!dialogNotice)root.hidden=false;target.textContent='SL / CAS workspace unavailable: '+(e.message||String(e));target.className='text-red-700 text-sm';if(!dialogNotice&&!root.contains(notice))root.append(notice)};
  try{await render()}catch(e){fail(e)}
 };
