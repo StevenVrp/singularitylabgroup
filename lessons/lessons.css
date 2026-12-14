@@ -1,0 +1,36 @@
+*{box-sizing:border-box}
+body{background:#f6f7fa;color:var(--ink);font:16px/1.5 var(--type);margin:0}
+a{text-decoration:none;color:inherit}
+input,button{font:inherit}
+button{cursor:pointer}
+#app{width:min(90%,990px);margin:0 auto;padding:clamp(36px,6vw,86px) 0;min-height:80vh}
+h1,h2{margin:0;letter-spacing:-.05em;line-height:1.12}
+h1{font-size:clamp(38px,5vw,76px);letter-spacing:-.065em;font-weight:650}
+h2{font-size:clamp(22px,2.4vw,36px);margin:40px 0 22px}
+.filters,.filters nav,.filters label,.back,.collection article:not([hidden]),.collection a,.downloads{display:flex;align-items:center;gap:15px}
+.filters,.downloads{flex-wrap:wrap}
+.filters{margin:28px 0}
+.filters nav{background:#e8eaf0;gap:0;padding:4px;border-radius:32px}
+.filters nav a,#app button,.downloads a{font-size:15px;font-weight:550;padding:10px 20px;border-radius:40px}
+.filters a[aria-current],.downloads a{background:#15161a;color:white}
+.filters input[type=search]{border:1px solid #d5d9e3;background:white;border-radius:16px;flex:auto;width:min(100%,240px);padding:11px 16px}
+.filters label{gap:6px;cursor:pointer}
+.filters input[type=checkbox]{width:17px;height:17px;accent-color:var(--blue)}
+#app [role=status]{color:#595f6a;font-size:15px}
+.collection{display:grid;gap:10px}
+.collection article,.lesson{background:white;border:1px solid #e3e6ee;border-radius:20px}
+.collection article{padding:0 24px}
+.collection article:hover{border-color:#a1bbfd}
+.collection a{flex:auto;min-width:0;padding:26px 0;gap:24px}
+.collection h2{margin:0;font-size:clamp(18px,2vw,24px);letter-spacing:-.035em;font-weight:550}
+.collection span{font-size:14px;color:#63697b;font-variant-numeric:tabular-nums}
+#app button{background:#f1f5fc;border:1px solid #d7e3f7;color:#0657b7;white-space:nowrap}
+#app button[aria-pressed=true],#app button:hover{background:#065ec7;color:white}
+.back{justify-content:space-between;margin-bottom:24px}
+.back a:hover,.collection a:hover{color:var(--blue)}
+.lesson{padding:clamp(24px,5vw,62px)}
+.lesson h1{font-size:clamp(34px,4.1vw,62px);overflow-wrap:anywhere}
+.lesson p{color:#4b546a;font-size:clamp(17px,1.5vw,21px);margin:24px 0 0;max-width:730px}
+.cover,iframe,video{display:block;width:100%;border:0;border-radius:18px;aspect-ratio:16/9}
+.cover{object-fit:contain;max-height:430px;margin-top:30px}
+@media(max-width:600px){.collection article{padding:0 14px;gap:10px}.collection a{gap:10px;padding:22px 0}.collection span{display:none}#app button{padding:8px 12px;font-size:13px}}

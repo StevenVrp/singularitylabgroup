@@ -25,3 +25,18 @@ body.light{color-scheme:light;--bg:#edf4fa;--header:#fff;--nav:#f6faff;--panel:#
 #header{background:var(--header);border-bottom:1px solid var(--line)}#header .brand img{width:61px;height:32px}#header .suite-home{width:38px;height:38px;display:inline-grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:50%}#header .suite-home svg{width:16px;height:16px}#header :is(a,button){transition:background-color .18s ease,color .18s ease}#header .brand{letter-spacing:.045em}.toplink.active{box-shadow:inset 0 -2px var(--accent)}@media(max-width:520px){#header{gap:5px;padding-inline:8px}#header .brand{font-size:12px;gap:4px}#header .brand img{width:44px;height:25px}#header .suite-home{width:32px;height:32px}.top-right{margin-left:auto}}@media(prefers-reduced-motion:reduce){#header :is(a,button){transition:none}}
 
 #header .brand img{width:34px;height:34px;object-fit:contain}@media(max-width:520px){#header .brand img{width:28px;height:28px}}
+
+/* Use a quieter frame around the experiment without changing the plot colors. */
+:root,body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Segoe UI",Arial,sans-serif}
+body:not(.light){--bg:#0c1321;--panel:#131e30;--header:#101a2b;--sub:#19273e;--accent:#94c2ff;--soft:#203b61;--line:#293952}
+body.light{--bg:#f5f7fb;--fg:#142039;--line:#dde4ee;--sub:#f2f6fc;--accent:#125ac4!important;--soft:#eaf2ff!important}
+#header{background:color-mix(in srgb,var(--header) 94%,transparent);backdrop-filter:blur(16px)}
+#header .brand{letter-spacing:-.043em;font-size:19px;font-weight:650}
+#header .toplink,.settings-expand,.catalog-tools button{border-radius:24px}
+#header .toplink.active{box-shadow:none}
+.title-row h1{letter-spacing:-.045em;line-height:1.13}
+.workspace{gap:15px}
+.workspace .panel,.workspace .metric,dialog{border-radius:17px}
+body.light .workspace .panel{box-shadow:0 6px 24px #17234506}
+@media(max-width:700px){#header .brand{font-size:16px}.workspace{gap:10px}}
+@media(max-width:365px){#header .brand{font-size:14px}#header .brand img{width:24px}}
